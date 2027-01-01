@@ -1,0 +1,40 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "TinyDictation",
+  "identifier": "app.tinydictation",
+  "build": {
+    "frontendDist": "../ui",
+    "beforeBuildCommand": "node scripts/model.mjs",
+    "beforeDevCommand": {
+      "script": "node scripts/model.mjs",
+      "wait": true
+    }
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "resources": {
+      "bundled/en-ru-uk.tzf": "models/en-ru-uk.tzf",
+      "bundled/silero_vad.onnx": "models/silero_vad.onnx"
+    }
+  }
+}

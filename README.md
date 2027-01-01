@@ -1,0 +1,48 @@
+# TinyDictation
+
+Hold a key, speak, and the words appear wherever your cursor is as you say them. Recognition runs on your PC with
+[TinyASR](https://github.com/dkaraush/tinyasr), Telegram's open-source speech model. Nothing you say leaves the machine.
+
+- **Any key.** Hold Space by default (a quick tap is still a space), or pick another key or combination.
+- **Live.** Words are typed while you talk, and corrected as the sentence becomes clear.
+- **94 languages and variants**, Amharic included. English (with Russian and Ukrainian) comes with the app; the others are
+  a 30-40 MB download for each group of related languages.
+- **Lives in the tray.** Closing the window closes its web view too; Quit is in the tray menu.
+
+## Download
+
+[TinyDictation for Windows](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-setup.exe)
+(35 MB, English included). The installer isn't signed, so Windows may warn about it: choose More info, then Run anyway.
+Older versions are on the [releases page](https://github.com/dagmawibabi/tinydictation/releases).
+
+## Build
+
+Needs Rust (MSVC) and Node.
+
+```powershell
+npm install
+npm run build
+```
+
+The installer lands in `src-tauri/target/release/bundle/nsis/`. The build first fetches
+the English model (34 MB) into `src-tauri/bundled/`. All models come from a pinned revision and are checked against the
+checksums in `src-tauri/catalog.json`. `python scripts/catalog.py` rebuilds that file.
+
+## Good to know
+
+- A key that types something (Space, letters) has to be held for a moment to start, and is left alone while a full-screen app is in front.
+- Windows doesn't let normal apps type into programs that run as administrator.
+
+## Code
+
+| File | What it does |
+|---|---|
+| `src-tauri/src/keys.rs` | keyboard hook, typing and correcting the text |
+| `src-tauri/src/audio.rs` | microphone, resampling to 16 kHz |
+| `src-tauri/src/speech.rs` | the worker that owns the model |
+| `src-tauri/src/models.rs` | language catalog, downloads |
+| `src-tauri/src/overlay.rs` | the pill shown while you speak |
+| `ui/` | the window: plain HTML, CSS and JS |
+
+Tests: `cargo test` in `src-tauri` (after `node scripts/model.mjs`, once). Building with `--features wav-input` and setting `TINYDICTATION_WAV` to a 16-bit mono
+48 kHz WAV feeds that file in place of the microphone.

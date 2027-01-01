@@ -1,0 +1,46 @@
+[package]
+name = "tinydictation"
+version = "0.2.1"
+description = "Hold a key, speak, and the words are typed where your cursor is."
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/dagmawibabi/tinydictation"
+
+[features]
+# Feeds the WAV named by TINYDICTATION_WAV in place of the microphone, for end-to-end tests.
+wav-input = []
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tinyasr = { path = "vendor/tinyasr" }
+cpal = "0.18"
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
+flate2 = "1"
+sha2 = "0.11"
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Registry",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Recognition speed matters more than its size.
+[profile.release.package.tinyasr]
+opt-level = 3

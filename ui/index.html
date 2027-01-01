@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>TinyDictation</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<main>
+  <button id="theme"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg></button>
+  <h1><span id="verb">Hold</span> <button id="key" title="Change the key"></button> <span id="then">and speak</span></h1>
+  <p id="hint" role="status"></p>
+
+  <section id="test">
+    <textarea id="text" aria-label="Test dictation" spellcheck="false"></textarea>
+    <div class="bar">
+      <span id="status" role="status"></span>
+      <button id="clear" hidden>Clear</button>
+      <button id="record">Record</button>
+    </div>
+  </section>
+
+  <section class="rows">
+    <label for="mode">When I press the key</label>
+    <select id="mode">
+      <option value="hold">Talk while held</option>
+      <option value="toggle">Start, press again to stop</option>
+    </select>
+    <label for="language">Language</label>
+    <select id="language"></select>
+    <label for="microphone">Microphone</label>
+    <select id="microphone"><option value="">System default</option></select>
+    <label for="autostart">Start with Windows</label>
+    <input id="autostart" type="checkbox" role="switch">
+  </section>
+
+  <section id="model">
+    <header>
+      <h2>TinyASR by Telegram</h2>
+      <button id="download" hidden></button>
+    </header>
+    <div id="progress" hidden><i></i></div>
+    <p id="problem" role="alert" hidden></p>
+    <dl id="details"></dl>
+    <p class="links"><button data-link="model">Model page</button> <button data-link="code">Model code</button> <button data-link="app">TinyDictation on GitHub</button></p>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
