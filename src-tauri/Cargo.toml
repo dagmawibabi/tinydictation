@@ -47,6 +47,11 @@ objc2-core-graphics = { version = "0.3", default-features = false, features = ["
 objc2-foundation = "0.3"
 objc2-quartz-core = { version = "0.3", default-features = false, features = ["std", "CALayer", "CATransaction"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+libc = "0.2"
+x11-dl = "2.21"
+
 [profile.release]
 opt-level = "s"
 lto = true

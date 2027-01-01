@@ -65,6 +65,13 @@ app doesn't come from Google Play. Turn on **Floating button** in the app, then 
 Hold the button and talk; let go to finish. Drag it anywhere, double-tap it to switch language, or push it against the side of
 the screen to hide it.
 
+### Linux
+
+There is no release download yet: [build it](#build) on Linux (X11 or Wayland).
+TinyDictation uses `evdev` and `uinput` so global key capture and hold-to-dictate work across X11 and Wayland (GNOME, KDE, Sway, Hyprland).
+On first launch, press **Allow it** in the app window to install the udev rule (`/etc/udev/rules.d/99-tinydictation.rules`) via `pkexec` so your user can read keyboard events and write to `/dev/uinput`.
+For the tray icon on GNOME, ensure `libayatana-appindicator3` (or `libappindicator-gtk3`) and the AppIndicator GNOME Shell extension are installed; without a tray library, closing the window exits the app.
+
 ## Build
 
 Needs Rust (MSVC on Windows, the Xcode command line tools on a Mac) and Node.
@@ -109,7 +116,7 @@ with the key that `.tinydictation/android-key.properties` in your home folder po
 | `src-tauri/src/speech.rs` | the worker that owns the model |
 | `src-tauri/src/models.rs` | language catalog, downloads |
 | `src-tauri/src/overlay.rs` | the pill shown while you speak |
-| `src-tauri/src/windows/`, `macos/` | the same three files for each system: keyboard, the pill's window, settings |
+| `src-tauri/src/windows/`, `macos/`, `linux/` | the same three files for each system: keyboard, the pill's window, settings |
 | `ui/` | the window: plain HTML, CSS and JS |
 | `android/app/` | the Android app, in Kotlin |
 | `android/engine/` | what connects it to TinyASR, in Rust |

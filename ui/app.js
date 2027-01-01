@@ -223,7 +223,7 @@ async function showAccess() {
   const ok = await invoke("access");
   $("access").hidden = ok;
   $("hint").hidden = !ok;
-  if (app.os === "macos") setTimeout(showAccess, 1000);
+  if (!ok || app.os === "macos") setTimeout(showAccess, 1000);
 }
 
 $("access").querySelector("button").onclick = () => invoke("ask_access");
@@ -276,6 +276,9 @@ addEventListener("contextmenu", (e) => e.target.id !== "text" && e.preventDefaul
     $("autostart").labels[0].textContent = "Open at login";
     $("finish").options[1].textContent = "Press Return";
     $("finish").options[2].textContent = "Press ⌘ Return";
+  } else if (app.os === "linux") {
+    $("autostart").labels[0].textContent = "Start at login";
+    $("access-text").textContent = "TinyDictation needs input device permission to see the key and type.";
   }
   showAccess();
   showKey();

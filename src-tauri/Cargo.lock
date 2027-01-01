@@ -3676,6 +3676,8 @@ dependencies = [
  "cpal",
  "dispatch2",
  "flate2",
+ "gtk",
+ "libc",
  "objc2",
  "objc2-app-kit",
  "objc2-avf-audio",
@@ -3692,6 +3694,7 @@ dependencies = [
  "tinyasr",
  "ureq",
  "windows-sys 0.61.2",
+ "x11-dl",
 ]
 
 [[package]]
