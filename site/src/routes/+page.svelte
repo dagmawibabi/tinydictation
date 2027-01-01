@@ -2,7 +2,15 @@
 	import { onMount } from 'svelte';
 	import Hero from '#lib/components/Hero.svelte';
 	import { languages } from '#lib/dictation/catalog.js';
-	import { mac, macLite, releases, windows, windowsLite } from '#lib/index.js';
+	import {
+		android,
+		androidLite,
+		mac,
+		macLite,
+		releases,
+		windows,
+		windowsLite
+	} from '#lib/index.js';
 	import { setupThicken } from '#lib/motion.js';
 
 	// Telegram's count: variants of a language are one, except where they are languages of their own
@@ -23,12 +31,12 @@
 	<title>TinyDictation: hold a key, speak, and it types</title>
 	<meta
 		name="description"
-		content="A small app for Windows and Mac that types what you say wherever your cursor is, while you are still talking. It works offline, with English included. Try it in your browser."
+		content="A small app for Windows, Mac and Android that types what you say wherever your cursor is, while you are still talking. It works offline, with English included. Try it in your browser."
 	/>
 	<meta property="og:title" content="TinyDictation" />
 	<meta
 		property="og:description"
-		content="Hold Space, speak, and the words are typed wherever your cursor is. Offline, for Windows and Mac. Try it in your browser."
+		content="Hold Space, speak, and the words are typed wherever your cursor is. Offline, for Windows, Mac and Android. Try it in your browser."
 	/>
 	<meta property="og:type" content="website" />
 </svelte:head>
@@ -72,24 +80,29 @@
 				</p>
 			</li>
 		</ol>
+		<p class="phone">
+			On Android there’s a small floating button instead of the key. Hold it and talk, and drag it
+			wherever you like.
+		</p>
 	</section>
 
 	<section class="band" aria-labelledby="facts">
-		<h2 id="facts" data-thicken>Small, and it stays on your computer.</h2>
+		<h2 id="facts" data-thicken>Small, and it stays on your device.</h2>
 		<dl class="facts">
 			<div>
 				<dt>Offline</dt>
 				<dd>
-					Your own processor turns speech into text, so your voice never leaves the computer.
-					English works without ever going online. Any other language needs one download first.
+					Your own processor turns speech into text, so your voice never leaves the computer or
+					phone. English works without ever going online. Any other language needs one download
+					first.
 				</dd>
 			</div>
 			<div>
 				<dt>35 MB</dt>
 				<dd>
-					That’s the download with English inside, 36 MB on a Mac. Lite is under 3 MB and downloads
-					the language you pick. The app is the same. It waits in the tray, using about 100 MB of
-					memory on Windows, or in the menu bar on a Mac.
+					That’s the download with English inside, 36 MB on a Mac or a phone. Lite is under 3 MB and
+					downloads the language you pick. The app is the same. It waits in the tray, using about
+					100 MB of memory on Windows, or in the menu bar on a Mac.
 				</dd>
 			</div>
 			<div>
@@ -154,6 +167,16 @@
 				</p>
 			</details>
 			<details>
+				<summary>How do I install it on Android?</summary>
+				<p>
+					You need Android 13 or newer. Open the download and allow your browser to install apps if
+					Android asks; it may warn you, because the app doesn’t come from Google Play. Then turn on
+					the floating button in the app and allow Accessibility, which lets it type in other apps.
+					If Android calls that a restricted setting, open App info for TinyDictation, tap the three
+					dots and choose Allow restricted settings, then try again.
+				</p>
+			</details>
+			<details>
 				<summary>Is there anywhere it can’t type?</summary>
 				<p>
 					On Windows, programs running as administrator: ordinary apps aren’t allowed to type into
@@ -186,10 +209,10 @@
 				</p>
 			</details>
 			<details>
-				<summary>Does it work on Mac or Linux?</summary>
+				<summary>Does it work on iPhone or Linux?</summary>
 				<p>
-					On a Mac, yes, with Apple silicon (M1 or later) and macOS 14.5 or later. There’s no Linux
-					version for now.
+					Not for now. It runs on Windows, on Macs with Apple silicon (M1 or later) and macOS 14.5
+					or later, and on Android 13 or newer.
 				</p>
 			</details>
 		</div>
@@ -223,6 +246,11 @@
 					<a class="button dark" href={mac}>Download for Mac</a>
 					<a class="button light" href={macLite}>Lite for Mac</a>
 					<p>36 MB, or under 3 MB for Lite. Needs Apple silicon and macOS 14.5 or later.</p>
+				</li>
+				<li>
+					<a class="button dark" href={android}>Download for Android</a>
+					<a class="button light" href={androidLite}>Lite for Android</a>
+					<p>36 MB, or under 3 MB for Lite. Needs Android 13 or newer.</p>
 				</li>
 			</ul>
 			<p class="which">

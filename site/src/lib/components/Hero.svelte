@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { mac, macLite, windows, windowsLite } from '#lib/index.js';
+	import { android, androidLite, mac, macLite, windows, windowsLite } from '#lib/index.js';
 	import { filesFor, guessLanguage, languages, megabytes } from '#lib/dictation/catalog.js';
 	import { Dictation } from '#lib/dictation/dictation.svelte.js';
 	import { spaced } from '#lib/dictation/words.js';
@@ -214,17 +214,22 @@
 			<h1 id="title"><span>Hold Space.</span> <span>Say it.</span></h1>
 			<p class="lead">
 				TinyDictation types your words wherever your cursor is, while you’re still talking. It runs
-				offline, on Windows and Mac.
+				offline, on Windows, Mac and Android.
 			</p>
 			<div class="get">
 				<div class="systems">
-					<a class="button" href={windows}>Download for Windows</a>
-					<a class="button" href={mac}>Download for Mac</a>
+					<a class="button computer" href={windows}>Download for Windows</a>
+					<a class="button computer" href={mac}>Download for Mac</a>
+					<a class="button" href={android}>Download for Android</a>
 				</div>
 				<p>
 					About 35 MB, English included. Or get Lite, under 3 MB, for
-					<a class="link" href={windowsLite}>Windows</a> or <a class="link" href={macLite}>Mac</a>.
-					The Mac app needs Apple silicon.
+					<span class="computer"
+						><a class="link" href={windowsLite}>Windows</a>, <a class="link" href={macLite}>Mac</a> or</span
+					>
+					<a class="link" href={androidLite}>Android</a>.
+					<span class="computer">The Mac app needs Apple silicon.</span>
+					Android 13 or newer.
 				</p>
 			</div>
 		</div>
@@ -575,8 +580,11 @@
 		.lead {
 			margin: 16px 0 0;
 		}
-		/* A phone can't install it, and the header has the link. */
 		.get {
+			margin-top: 20px;
+		}
+		/* A phone can't install these, and the header has the link. */
+		.get .computer {
 			display: none;
 		}
 		.demo {

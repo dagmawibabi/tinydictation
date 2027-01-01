@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">TinyDictation</string>
+    <string name="service_summary">Shows the floating button and types what you say</string>
+    <string name="service_description">Shows a small floating button. Hold it and speak, and the words are typed where your cursor is.\n\nTinyDictation uses this access only to show the button, type at your cursor and correct what it typed. It does not ask to see your screen. Your voice is turned into text on this phone and never leaves it.</string>
+</resources>

@@ -1,7 +1,7 @@
 # TinyDictation
 
-Hold a key, speak, and the words appear wherever your cursor is as you say them. Recognition runs on your Windows PC or Mac with
-[TinyASR](https://github.com/dkaraush/tinyasr), Telegram's open-source speech model. Nothing you say leaves the machine.
+Hold a key, speak, and the words appear wherever your cursor is as you say them. Recognition runs on your Windows PC, Mac or Android phone with
+[TinyASR](https://github.com/dkaraush/tinyasr), Telegram's open-source speech model. Nothing you say leaves the device.
 
 <table>
   <tr>
@@ -31,6 +31,7 @@ Hold a key, speak, and the words appear wherever your cursor is as you say them.
 |---|---|---|
 | Windows | [TinyDictation-setup.exe](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-setup.exe) (35 MB) | [TinyDictation-lite-setup.exe](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-lite-setup.exe) (under 2 MB) |
 | Mac, Apple silicon | [TinyDictation.dmg](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation.dmg) (36 MB) | [TinyDictation-lite.dmg](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-lite.dmg) (under 3 MB) |
+| Android 13 or newer | [TinyDictation.apk](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation.apk) (36 MB) | [TinyDictation-lite.apk](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-lite.apk) (under 3 MB) |
 
 The one with English works right away, without internet. Lite has no model inside: pick your language in the app and it
 downloads that one, 30 to 40 MB. Otherwise they are the same app.
@@ -51,6 +52,18 @@ start it again. It then asks for two things:
 
 For the same reason macOS no longer recognizes the app after an update, though the switch still looks on. Remove TinyDictation from the Accessibility list with the minus button, then allow it again.
 
+### Android
+
+Open the APK on your phone, and allow your browser or file manager to install apps if Android asks. It may warn you, because the
+app doesn't come from Google Play. Turn on **Floating button** in the app, then allow two things:
+
+- **Microphone**, to hear you.
+- **Accessibility**, to show the button over other apps and type at your cursor. If Android calls it a restricted setting, open
+  App info for TinyDictation, tap the three dots, choose Allow restricted settings and try again.
+
+Hold the button and talk; let go to finish. Drag it anywhere, double-tap it to switch language, or push it against the side of
+the screen to hide it.
+
 ## Build
 
 Needs Rust (MSVC on Windows, the Xcode command line tools on a Mac) and Node.
@@ -63,6 +76,21 @@ npm run build
 Both installers land in `src-tauri/target/release/bundle/`, on Windows in `nsis/` there. The build first fetches
 the English model (34 MB) into `src-tauri/bundled/`. All models come from a pinned revision and are checked against the
 checksums in `src-tauri/catalog.json`. `python scripts/catalog.py` rebuilds that file.
+
+### Android
+
+The Android app (13 and newer) is in `android/`: a small floating button that types where your cursor is, in any app that
+lets it. It needs the Android SDK with NDK 28.2, Rust with the `aarch64-linux-android` and `x86_64-linux-android` targets,
+and `cargo-ndk`.
+
+```powershell
+node scripts/model.mjs
+cd android
+.\gradlew.bat :app:assembleRelease
+```
+
+Two APKs land in `android/app/build/outputs/apk/`: `full/release/` with the English model and `lite/release/` without. They are signed
+with the key that `.tinydictation/android-key.properties` in your home folder points to, or with your debug key if there is none.
 
 ## Good to know
 
@@ -82,6 +110,8 @@ checksums in `src-tauri/catalog.json`. `python scripts/catalog.py` rebuilds that
 | `src-tauri/src/overlay.rs` | the pill shown while you speak |
 | `src-tauri/src/windows/`, `macos/` | the same three files for each system: keyboard, the pill's window, settings |
 | `ui/` | the window: plain HTML, CSS and JS |
+| `android/app/` | the Android app, in Kotlin |
+| `android/engine/` | what connects it to TinyASR, in Rust |
 
 Tests: `cargo test` in `src-tauri` (after `node scripts/model.mjs`, once). Building with `--features wav-input` and setting `TINYDICTATION_WAV` to a 16-bit mono
 48 kHz WAV feeds that file in place of the microphone.
