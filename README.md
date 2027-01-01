@@ -1,6 +1,6 @@
 # TinyDictation
 
-Hold a key, speak, and the words appear wherever your cursor is as you say them. Recognition runs on your Windows PC, Mac or Android phone with
+Hold a key, speak, and the words appear wherever your cursor is as you say them. Recognition runs on your Windows or Linux PC, Mac or Android phone with
 [TinyASR](https://github.com/dkaraush/tinyasr), Telegram's open-source speech model. Nothing you say leaves the device.
 
 <table>
@@ -32,6 +32,9 @@ Hold a key, speak, and the words appear wherever your cursor is as you say them.
 |---|---|---|
 | Windows | [TinyDictation-setup.exe](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-setup.exe) (35 MB) | [TinyDictation-lite-setup.exe](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-lite-setup.exe) (under 2 MB) |
 | Mac, Apple silicon | [TinyDictation.dmg](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation.dmg) (36 MB) | [TinyDictation-lite.dmg](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-lite.dmg) (under 3 MB) |
+| Linux, any distribution | [TinyDictation.AppImage](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation.AppImage) (113 MB) | [TinyDictation-lite.AppImage](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-lite.AppImage) (80 MB) |
+| Debian and Ubuntu | [TinyDictation.deb](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation.deb) (36 MB) | [TinyDictation-lite.deb](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-lite.deb) (under 3 MB) |
+| Fedora | [TinyDictation.rpm](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation.rpm) (36 MB) | [TinyDictation-lite.rpm](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-lite.rpm) (under 3 MB) |
 | Android 13 or newer | [TinyDictation.apk](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation.apk) (36 MB) | [TinyDictation-lite.apk](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-lite.apk) (under 3 MB) |
 
 The one with English works right away, without internet. Lite has no model inside: pick your language in the app and it
@@ -67,7 +70,10 @@ the screen to hide it.
 
 ### Linux
 
-There is no release download yet: [build it](#build) on Linux (X11 or Wayland).
+The downloads are for 64-bit Intel and AMD PCs, on X11 or Wayland. The AppImage has to be allowed to run first: `chmod +x TinyDictation.AppImage`.
+Start at login doesn't work with the AppImage yet, so use the `.deb` or `.rpm` if you want that. The Linux version is new and has
+mostly been tried on Fedora with GNOME on Wayland.
+
 TinyDictation uses `evdev` and `uinput` so global key capture and hold-to-dictate work across X11 and Wayland (GNOME, KDE, Sway, Hyprland).
 On first launch, press **Allow it** in the app window to install the udev rule (`/etc/udev/rules.d/99-tinydictation.rules`) via `pkexec` so your user can read keyboard events and write to `/dev/uinput`.
 For the tray icon on GNOME, ensure `libayatana-appindicator3` (or `libappindicator-gtk3`) and the AppIndicator GNOME Shell extension are installed; without a tray library, closing the window exits the app.
@@ -81,7 +87,7 @@ npm install
 npm run build
 ```
 
-Both installers land in `src-tauri/target/release/bundle/`, on Windows in `nsis/` there. The build first fetches
+Both installers land in `src-tauri/target/release/bundle/`, on Windows in `nsis/` there. On Linux it makes an AppImage, and a `.deb` and `.rpm` if `dpkg-deb` and `rpmbuild` are installed. The build first fetches
 the English model (34 MB) into `src-tauri/bundled/`. All models come from a pinned revision and are checked against the
 checksums in `src-tauri/catalog.json`. `python scripts/catalog.py` rebuilds that file.
 

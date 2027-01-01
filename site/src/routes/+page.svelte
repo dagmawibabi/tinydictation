@@ -5,9 +5,15 @@
 	import {
 		android,
 		androidLite,
+		deb,
+		debLite,
+		linux,
+		linuxLite,
 		mac,
 		macLite,
 		releases,
+		rpm,
+		rpmLite,
 		windows,
 		windowsLite
 	} from '#lib/index.js';
@@ -31,12 +37,12 @@
 	<title>TinyDictation: hold a key, speak, and it types</title>
 	<meta
 		name="description"
-		content="A small app for Windows, Mac and Android that types what you say wherever your cursor is, while you are still talking. It works offline, with English included. Try it in your browser."
+		content="A small app for Windows, Mac, Linux and Android that types what you say wherever your cursor is, while you are still talking. It works offline, with English included. Try it in your browser."
 	/>
 	<meta property="og:title" content="TinyDictation" />
 	<meta
 		property="og:description"
-		content="Hold Space, speak, and the words are typed wherever your cursor is. Offline, for Windows, Mac and Android. Try it in your browser."
+		content="Hold Space, speak, and the words are typed wherever your cursor is. Offline, for Windows, Mac, Linux and Android. Try it in your browser."
 	/>
 	<meta property="og:type" content="website" />
 </svelte:head>
@@ -177,6 +183,16 @@
 				</p>
 			</details>
 			<details>
+				<summary>How do I install it on Linux?</summary>
+				<p>
+					The AppImage runs on most distributions: allow it to run as a program in its properties,
+					then open it. There’s also a .deb for Debian and Ubuntu and an .rpm for Fedora. On the
+					first start, press Allow it in the app and enter your password, which lets it see the key
+					and type. On GNOME, the tray icon needs the AppIndicator extension. The Linux version is
+					new and has mostly been tried on Fedora with GNOME.
+				</p>
+			</details>
+			<details>
 				<summary>Is there anywhere it can’t type?</summary>
 				<p>
 					On Windows, programs running as administrator: ordinary apps aren’t allowed to type into
@@ -209,10 +225,10 @@
 				</p>
 			</details>
 			<details>
-				<summary>Does it work on iPhone or Linux?</summary>
+				<summary>Does it work on iPhone?</summary>
 				<p>
 					Not for now. It runs on Windows, on Macs with Apple silicon (M1 or later) and macOS 14.5
-					or later, and on Android 13 or newer.
+					or later, on 64-bit Intel and AMD Linux PCs, and on Android 13 or newer.
 				</p>
 			</details>
 		</div>
@@ -246,6 +262,15 @@
 					<a class="button dark" href={mac}>Download for Mac</a>
 					<a class="button light" href={macLite}>Lite for Mac</a>
 					<p>36 MB, or under 3 MB for Lite. Needs Apple silicon and macOS 14.5 or later.</p>
+				</li>
+				<li>
+					<a class="button dark" href={linux}>Download for Linux</a>
+					<a class="button light" href={linuxLite}>Lite for Linux</a>
+					<p>
+						113 MB, or 80 MB for Lite, as an AppImage. Smaller packages:
+						<a class="link" href={deb}>.deb</a> (<a class="link" href={debLite}>Lite</a>) and
+						<a class="link" href={rpm}>.rpm</a> (<a class="link" href={rpmLite}>Lite</a>).
+					</p>
 				</li>
 				<li>
 					<a class="button dark" href={android}>Download for Android</a>

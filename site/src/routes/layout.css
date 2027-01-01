@@ -463,6 +463,7 @@ summary::-webkit-details-marker {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 28px 32px;
+	max-width: 532px; /* two by two, clear of the mark */
 	margin: 36px 0 28px;
 	padding: 0;
 	list-style: none;

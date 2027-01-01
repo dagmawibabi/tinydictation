@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { android, androidLite, mac, macLite, windows, windowsLite } from '#lib/index.js';
+	import { android, androidLite, linux, mac, macLite, windows, windowsLite } from '#lib/index.js';
 	import { filesFor, guessLanguage, languages, megabytes } from '#lib/dictation/catalog.js';
 	import { Dictation } from '#lib/dictation/dictation.svelte.js';
 	import { spaced } from '#lib/dictation/words.js';
@@ -214,12 +214,13 @@
 			<h1 id="title"><span>Hold Space.</span> <span>Say it.</span></h1>
 			<p class="lead">
 				TinyDictation types your words wherever your cursor is, while you’re still talking. It runs
-				offline, on Windows, Mac and Android.
+				offline, on Windows, Mac, Linux and Android.
 			</p>
 			<div class="get">
 				<div class="systems">
 					<a class="button computer" href={windows}>Download for Windows</a>
 					<a class="button computer" href={mac}>Download for Mac</a>
+					<a class="button computer" href={linux}>Download for Linux</a>
 					<a class="button" href={android}>Download for Android</a>
 				</div>
 				<p>
@@ -228,7 +229,12 @@
 						><a class="link" href={windowsLite}>Windows</a>, <a class="link" href={macLite}>Mac</a> or</span
 					>
 					<a class="link" href={androidLite}>Android</a>.
-					<span class="computer">The Mac app needs Apple silicon.</span>
+					<span class="computer"
+						>The Mac app needs Apple silicon. The Linux AppImage is 113 MB, and there are <a
+							class="link"
+							href="#get">smaller packages</a
+						>.</span
+					>
 					Android 13 or newer.
 				</p>
 			</div>
@@ -389,8 +395,8 @@
 	}
 
 	.systems {
-		display: flex;
-		flex-wrap: wrap;
+		display: grid;
+		grid-template-columns: repeat(2, max-content);
 		gap: 12px;
 	}
 	.get p {

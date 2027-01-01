@@ -71,8 +71,8 @@ jobs:
           rpm -qp --requires TinyDictation.rpm
           dpkg-deb -c TinyDictation.deb | grep en-ru-uk.tzf
           rpm -qpl TinyDictation.rpm | grep en-ru-uk.tzf
-          ! dpkg-deb -c TinyDictation-lite.deb | grep -E 'tzf|onnx'
-          ! rpm -qpl TinyDictation-lite.rpm | grep -E 'tzf|onnx'
+          if dpkg-deb -c TinyDictation-lite.deb | grep -E 'tzf|onnx'; then exit 1; fi
+          if rpm -qpl TinyDictation-lite.rpm | grep -E 'tzf|onnx'; then exit 1; fi
           export APPIMAGE_EXTRACT_AND_RUN=1
           for f in TinyDictation TinyDictation-lite; do
             starts "./$f.AppImage"
