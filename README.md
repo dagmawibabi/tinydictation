@@ -71,8 +71,7 @@ the screen to hide it.
 ### Linux
 
 The downloads are for 64-bit Intel and AMD PCs, on X11 or Wayland. The AppImage has to be allowed to run first: `chmod +x TinyDictation.AppImage`.
-Start at login doesn't work with the AppImage yet, so use the `.deb` or `.rpm` if you want that. The Linux version is new and has
-mostly been tried on Fedora with GNOME on Wayland.
+If you move the AppImage, turn Start at login off and on again. The Linux version is new and has mostly been tried on Fedora with GNOME on Wayland.
 
 TinyDictation uses `evdev` and `uinput` so global key capture and hold-to-dictate work across X11 and Wayland (GNOME, KDE, Sway, Hyprland).
 On first launch, press **Allow it** in the app window to install the udev rule (`/etc/udev/rules.d/99-tinydictation.rules`) via `pkexec` so your user can read keyboard events and write to `/dev/uinput`.
