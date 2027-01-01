@@ -5,14 +5,18 @@ Hold a key, speak, and the words appear wherever your cursor is as you say them.
 
 - **Any key.** Hold Space by default (a quick tap is still a space), or pick another key or combination.
 - **Live.** Words are typed while you talk, and corrected as the sentence becomes clear.
-- **94 languages and variants**, Amharic included. English (with Russian and Ukrainian) comes with the app; the others are
+- **94 languages and variants**, Amharic included. English (with Russian and Ukrainian) comes with the full installer; the others are
   a 30-40 MB download for each group of related languages.
 - **Lives in the tray.** Closing the window closes its web view too; Quit is in the tray menu.
 
 ## Download
 
-[TinyDictation for Windows](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-setup.exe)
-(35 MB, English included). The installer isn't signed, so Windows may warn about it: choose More info, then Run anyway.
+- [TinyDictation with English](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-setup.exe)
+  (35 MB) works right away, without internet.
+- [TinyDictation Lite](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-lite-setup.exe)
+  (under 2 MB) has no model inside. Pick your language in the app and it downloads that one, 30 to 40 MB.
+
+Both install the same app. The installers aren't signed, so Windows may warn about them: choose More info, then Run anyway.
 Older versions are on the [releases page](https://github.com/dagmawibabi/tinydictation/releases).
 
 ## Build
@@ -24,7 +28,7 @@ npm install
 npm run build
 ```
 
-The installer lands in `src-tauri/target/release/bundle/nsis/`. The build first fetches
+Both installers land in `src-tauri/target/release/bundle/nsis/`. The build first fetches
 the English model (34 MB) into `src-tauri/bundled/`. All models come from a pinned revision and are checked against the
 checksums in `src-tauri/catalog.json`. `python scripts/catalog.py` rebuilds that file.
 

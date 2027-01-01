@@ -51,7 +51,7 @@ function showModel() {
   const rows = [
     ["Status", state],
     ["Type", "Zipformer, INT4, runs offline on the CPU"],
-    ["Size", ready ? `${mb(m.disk)} on disk, ${m.threads} threads` : `${mb(pack.size)} download`],
+    ["Size", ready ? `${mb(m.disk)} on disk, ${m.threads} threads` : `${mb(m.bytes ?? pack.size)} download`],
     ["Error rate", lang.rate ? `${lang.rate}% of ${lang.metric === "WER" ? "words" : "characters"} (FLEURS, by Telegram)` : "Not published for this language"],
     ["License", "Apache 2.0"],
   ];

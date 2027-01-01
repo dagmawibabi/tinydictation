@@ -27,17 +27,18 @@ pub fn show(s: Show) {
     }
 }
 
-pub fn start() {
+/// `dark`: asked before every frame, as the theme can change at any time.
+pub fn start(dark: impl Fn() -> bool + Send + 'static) {
     let (tx, rx) = channel();
     let _ = TX.set(Mutex::new(tx));
-    std::thread::spawn(move || run(rx));
+    std::thread::spawn(move || run(rx, dark));
 }
 
 const W: f32 = 104.0;
 const H: f32 = 32.0;
 const BARS: usize = 11;
 
-fn run(rx: Receiver<Show>) {
+fn run(rx: Receiver<Show>, dark: impl Fn() -> bool) {
     // SAFETY: plain window creation with a static class name.
     let hwnd = unsafe {
         let class: Vec<u16> = "TinyDictationPill\0".encode_utf16().collect();
@@ -77,7 +78,7 @@ fn run(rx: Receiver<Show>) {
             let now = ((crate::audio::level().max(1e-4).log10() + 2.6) / 1.9).clamp(0.0, 1.0);
             level += (now - level) * if now > level { 0.6 } else { 0.25 };
             let (x, y, scale) = place;
-            let (w, h, px) = draw(state, level, since.elapsed().as_secs_f32(), scale);
+            let (w, h, px) = draw(state, level, since.elapsed().as_secs_f32(), scale, dark());
             present(hwnd, x - w / 2, y - h, w, h, &px);
         }
     }
@@ -106,7 +107,7 @@ fn bar(x: f32, y: f32, cx: f32, cy: f32, w: f32, h: f32) -> f32 {
 }
 
 /// The pill as premultiplied BGRA; only greys.
-fn draw(state: Show, level: f32, t: f32, scale: f32) -> (i32, i32, Vec<u32>) {
+fn draw(state: Show, level: f32, t: f32, scale: f32, dark: bool) -> (i32, i32, Vec<u32>) {
     let (w, h) = ((W * scale).round(), (H * scale).round());
     let (cx, cy) = (w / 2.0, h / 2.0);
     let bars: [(f32, f32, f32); BARS] = std::array::from_fn(|i| {
@@ -121,16 +122,17 @@ fn draw(state: Show, level: f32, t: f32, scale: f32) -> (i32, i32, Vec<u32>) {
             (x, 2.5 * scale, 0.3 + 0.7 * wave.max(0.0))
         }
     });
+    // the window's own background and ink, with a grey rim to keep the pill visible on the same colour
+    let (back, ink, rim) = if dark { (0.04, 1.0, 0.30) } else { (1.0, 0.04, 0.72) };
     let mut px = Vec::with_capacity((w * h) as usize);
     for yi in 0..h as i32 {
         for xi in 0..w as i32 {
             let (x, y) = (xi as f32 + 0.5, yi as f32 + 0.5);
             let outer = bar(x, y, cx, cy, w, h);
             let inner = bar(x, y, cx, cy, w - 2.0 * scale, h - 2.0 * scale);
-            // a grey rim keeps it visible on black
-            let mut c = 0.30 + (0.04 - 0.30) * inner;
+            let mut c = rim + (back - rim) * inner;
             for &(bx, bh, tone) in &bars {
-                c += (tone - c) * bar(x, y, bx, cy, 2.5 * scale, bh);
+                c += (back + (ink - back) * tone - c) * bar(x, y, bx, cy, 2.5 * scale, bh);
             }
             let v = (c * outer * 255.0) as u32;
             px.push(((outer * 255.0) as u32) << 24 | v << 16 | v << 8 | v);

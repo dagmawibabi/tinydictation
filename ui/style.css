@@ -64,6 +64,8 @@ textarea {
   border: 0;
   outline: 0;
   resize: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 textarea::placeholder { color: var(--soft); opacity: 1; }
 .bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px 8px 14px; }

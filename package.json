@@ -1,10 +1,10 @@
 {
   "name": "tinydictation",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.2.2",
   "scripts": {
     "dev": "tauri dev",
-    "build": "tauri build"
+    "build": "node scripts/build.mjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1"

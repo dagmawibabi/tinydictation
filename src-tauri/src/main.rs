@@ -60,6 +60,10 @@ impl Settings {
             _ => None,
         }
     }
+
+    fn dark(&self) -> bool {
+        if self.theme.is_empty() { system_theme() == "dark" } else { self.theme == "dark" }
+    }
 }
 
 /// The theme Windows gives to apps.
@@ -245,7 +249,8 @@ fn main() {
                 config,
                 models: dir.clone(),
             });
-            overlay::start();
+            let a = h.clone();
+            overlay::start(move || a.state::<App>().settings.lock().unwrap().dark());
             let a = h.clone();
             keys::start(tx.clone(), move |r| {
                 let _ = a.emit(
