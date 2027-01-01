@@ -28,7 +28,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: npm ci
       - name: The tag is this version
         env:
@@ -54,6 +54,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
-        run: |
-          shasum -a 256 ${{ matrix.files }}
-          gh release upload "$TAG" ${{ matrix.files }} --clobber
+        run: gh release upload "$TAG" ${{ matrix.files }} --clobber
