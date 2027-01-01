@@ -51,12 +51,22 @@ impl Catalog {
     }
 
     fn path(&self, dir: &Path, p: &Pack) -> PathBuf {
-        let name = p.file.trim_end_matches(".gz");
-        if let Some(b) = BUNDLED.get().map(|d| d.join(name)).filter(|b| b.exists()) {
-            return b;
-        }
         // one folder per model release, so an app update never loads an older file
-        dir.join(&self.revision[..8]).join(name)
+        bundled(p).unwrap_or_else(|| dir.join(&self.revision[..8]).join(p.name()))
+    }
+
+    /// What each pack takes up on the disk, if it is here; 0 for those that came with the app, which stay.
+    pub fn disk(&self, dir: &Path) -> Vec<Option<u64>> {
+        self.packs.iter().map(|p| if bundled(p).is_some() { Some(0) } else { self.path(dir, p).metadata().ok().map(|m| m.len()) }).collect()
+    }
+
+    /// Deletes a downloaded pack. The voice detector stays: it is small, and every pack needs it.
+    pub fn delete(&self, dir: &Path, pack: usize) -> Result<(), String> {
+        let p = &self.packs[pack];
+        if bundled(p).is_some() {
+            return Err("This model came with the app.".into());
+        }
+        fs::remove_file(self.path(dir, p)).map_err(|e| format!("The model could not be deleted: {e}"))
     }
 
     /// Bytes to download for a pack.
@@ -80,6 +90,16 @@ impl Catalog {
         }
         Ok(())
     }
+}
+
+impl Pack {
+    fn name(&self) -> &str {
+        self.file.trim_end_matches(".gz")
+    }
+}
+
+fn bundled(p: &Pack) -> Option<PathBuf> {
+    BUNDLED.get().map(|d| d.join(p.name())).filter(|b| b.exists())
 }
 
 fn fetch(url: &str, p: &Pack, to: &Path, mut got: impl FnMut(u64)) -> Result<(), String> {
@@ -129,5 +149,22 @@ mod tests {
         assert!(c.language("en").is_some() && c.languages.len() > 75);
         assert!(c.languages.iter().all(|l| l.pack < c.packs.len()));
         assert!(c.packs.iter().chain([&c.vad]).all(|p| p.sha256.len() == 64 && p.size > 0 && p.file.ends_with(".gz")));
+    }
+
+    #[test]
+    fn deletes_only_the_pack() {
+        let c = &*CATALOG;
+        let dir = std::env::temp_dir().join(format!("tinydictation-test-{}", std::process::id()));
+        for p in [&c.packs[0], &c.packs[1], &c.vad] {
+            let f = c.path(&dir, p);
+            fs::create_dir_all(f.parent().unwrap()).unwrap();
+            fs::write(f, b"12345").unwrap();
+        }
+        assert_eq!(c.disk(&dir)[..3], [Some(5), Some(5), None]);
+        c.delete(&dir, 0).unwrap();
+        assert_eq!(c.disk(&dir)[..3], [None, Some(5), None]);
+        assert!(c.path(&dir, &c.vad).exists());
+        assert!(c.delete(&dir, 0).is_err());
+        fs::remove_dir_all(dir).unwrap();
     }
 }

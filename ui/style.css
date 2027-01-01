@@ -95,7 +95,7 @@ button:disabled { opacity: .35 !important; }
   margin-top: 20px;
 }
 select, ::picker(select) { appearance: base-select; }
-select {
+select, #language {
   display: flex;
   align-items: center;
   width: 100%;
@@ -111,9 +111,10 @@ select {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-select:hover { border-color: var(--soft); }
-select:is(:focus-visible, :open) { border-color: var(--ink); }
-select::picker-icon {
+#language { text-align: left; }
+:is(select, #language):hover { border-color: var(--soft); }
+select:is(:focus-visible, :open), #language:is(:focus-visible, :has(~ :popover-open)) { border-color: var(--ink); outline: 0; }
+select::picker-icon, #language::after {
   content: "";
   flex: none;
   width: 6px;
@@ -123,12 +124,12 @@ select::picker-icon {
   border-width: 0 1.5px 1.5px 0;
   rotate: 45deg;
 }
-select:is(:hover, :open)::picker-icon { border-color: var(--ink); }
-::picker(select) {
+select:is(:hover, :open)::picker-icon, #language:hover::after { border-color: var(--ink); }
+::picker(select) { width: anchor-size(width); margin: 4px 0; }
+#languages { position: fixed; inset: auto; }
+::picker(select), #languages {
   box-sizing: border-box;
-  width: anchor-size(width);
   max-height: 264px;
-  margin: 4px 0;
   padding: 4px;
   color: var(--ink);
   background: var(--bg);
@@ -148,6 +149,36 @@ option {
 option:is(:hover, :focus) { background: light-dark(#ececec, #262626); }
 option:checked { font-weight: 600; }
 option::checkmark { order: 1; margin-left: auto; content: "\2713"; }
+#languages div { display: flex; align-items: center; border-radius: 6px; }
+#languages div:is(:hover, :focus-within) { background: light-dark(#ececec, #262626); }
+#languages hr { margin: 4px 8px; border: 0; border-top: 1px solid var(--line); }
+.pick { flex: 1; display: flex; padding: 6px 8px; text-align: left; }
+.pick:focus-visible { outline: 0; }
+.pick[aria-current] { font-weight: 600; }
+.pick[aria-current]::after { margin-left: auto; content: "\2713"; }
+.delete { display: grid; place-items: center; width: 30px; height: 30px; color: var(--soft); }
+.delete:hover { color: var(--ink); }
+.delete:focus-visible { outline-offset: -3px; }
+
+dialog {
+  width: 300px;
+  margin: auto;
+  padding: 20px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .25);
+}
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+dialog h2 { font-size: 16px; }
+dialog p { margin-top: 6px; color: var(--soft); }
+dialog form { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+dialog button { padding: 6px 14px; font-weight: 600; }
+dialog button:hover { background: var(--field); }
+dialog button[value=delete] { color: var(--bg); background: var(--ink); }
+dialog button[value=delete]:hover { opacity: .85; }
+
 input[type=checkbox] {
   appearance: none;
   justify-self: end;

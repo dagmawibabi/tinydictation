@@ -52,6 +52,9 @@ object Dictation {
 
     private val modelState = MutableStateFlow<Model>(Model.Loading)
     val model: StateFlow<Model> = modelState
+    private val deletedState = MutableStateFlow(0)
+    /** Goes up each time a model has been deleted. */
+    val deleted: StateFlow<Int> = deletedState
     private val phaseState = MutableStateFlow(Phase.Idle)
     val phase: StateFlow<Phase> = phaseState
     private val heardFlow = MutableSharedFlow<Heard>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -115,6 +118,18 @@ object Dictation {
         } catch (e: IOException) {
             catalog.forget(pack) // as the library advises: a file it cannot read is fetched again
             modelState.value = Model.Missing(catalog.downloadSize(pack), "The model could not be loaded (${e.message}).")
+        }
+    }
+
+    /** Deletes a downloaded model, once a recording that uses it is finished. */
+    fun delete(pack: Pack) {
+        val current = catalog.language(Settings.now.language).pack == pack
+        val needed = users.isNotEmpty()
+        worker.execute {
+            if (loaded == pack) load(null)
+            catalog.delete(pack)
+            if (current) load(pack.takeIf { needed }) // says that it is missing now
+            deletedState.value++
         }
     }
 

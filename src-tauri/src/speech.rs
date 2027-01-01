@@ -23,6 +23,8 @@ pub enum Msg {
     AudioFailed(String),
     /// Load the model of the language in the settings, if it is here.
     Load,
+    /// Delete a downloaded model. Dropped without an answer while dictating.
+    Delete { pack: usize, done: Sender<Result<(), String>> },
 }
 
 #[derive(Clone, Serialize)]
@@ -57,6 +59,15 @@ pub fn run(app: AppHandle, dir: PathBuf, tx: Sender<Msg>, rx: Receiver<Msg>) {
     for msg in &rx {
         match msg {
             Msg::Load => load(&app, &dir, &mut loaded),
+            Msg::Delete { pack, done } => {
+                loaded.take_if(|l| l.0 == pack); // first: it may be using the file
+                let result = CATALOG.delete(&dir, pack);
+                let lang = app.state::<App>().settings.lock().unwrap().language.clone();
+                if CATALOG.language(&lang).is_some_and(|l| l.pack == pack) {
+                    load(&app, &dir, &mut loaded); // says that it is missing now
+                }
+                let _ = done.send(result);
+            }
             Msg::Start { from_app } => {
                 let Some((_, models, _)) = loaded.as_ref().filter(|_| keys::READY.load(Relaxed)) else {
                     crate::open_window(&app); // it says what is missing
@@ -165,7 +176,7 @@ fn dictate(app: &AppHandle, models: &Models, tx: &Sender<Msg>, rx: &Receiver<Msg
                     reload = true;
                     released.get_or_insert_with(Instant::now);
                 }
-                Ok(Msg::Start { .. }) => {}
+                Ok(Msg::Start { .. } | Msg::Delete { .. }) => {}
                 Err(_) => break,
             }
             next = rx.try_recv().map_err(|_| RecvTimeoutError::Timeout);

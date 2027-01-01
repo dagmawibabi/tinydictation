@@ -31,8 +31,8 @@
       <option value="enter">Press Enter</option>
       <option value="ctrl">Press Ctrl + Enter</option>
     </select>
-    <label for="language">Language</label>
-    <select id="language"></select>
+    <label for="language" id="language-label">Language</label>
+    <button id="language" popovertarget="languages" aria-labelledby="language-label language"></button>
     <label for="microphone">Microphone</label>
     <select id="microphone"><option value="">System default</option></select>
     <label for="autostart">Start with Windows</label>
@@ -50,6 +50,12 @@
     <p class="links"><button data-link="model">Model page</button> <button data-link="code">Model code</button> <button data-link="app">TinyDictation on GitHub</button></p>
   </section>
 </main>
+<div id="languages" popover role="group" aria-labelledby="language-label"></div>
+<dialog id="delete" aria-labelledby="delete-title">
+  <h2 id="delete-title"></h2>
+  <p></p>
+  <form method="dialog"><button>Cancel</button><button value="delete">Delete</button></form>
+</dialog>
 <script src="app.js"></script>
 </body>
 </html>

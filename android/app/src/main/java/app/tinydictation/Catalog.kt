@@ -46,6 +46,12 @@ class Catalog(private val context: Context) {
 
     fun downloadSize(p: Pack) = listOf(p, vad).filterNot(::has).sumOf { it.size }
 
+    /** What deleting a downloaded model frees; 0 if it isn't here or came with the app. */
+    fun deletable(p: Pack) = if (p.name in bundled) 0 else File(dir, p.name).length()
+
+    /** The voice detector stays: it is small, and every model needs it. */
+    fun delete(p: Pack) = File(dir, p.name).delete()
+
     /** The languages that need no download, by model. */
     fun downloaded() = languages.groupBy { it.pack }.filterKeys { downloadSize(it) == 0L }.values
 

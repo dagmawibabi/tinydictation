@@ -94,6 +94,7 @@ fn snapshot(app: State<App>) -> Value {
         "settings": s,
         "autostart": system::autostart(),
         "catalog": &*CATALOG,
+        "disk": CATALOG.disk(&app.models),
         "model": *app.model.lock().unwrap(),
         "error": *app.last.lock().unwrap(),
         "os": std::env::consts::OS,
@@ -172,6 +173,22 @@ fn download(app: AppHandle) {
     });
 }
 
+/// What each model takes up; see Catalog::disk.
+#[tauri::command]
+fn disk(app: State<App>) -> Vec<Option<u64>> {
+    CATALOG.disk(&app.models)
+}
+
+#[tauri::command(async)]
+fn delete_model(app: State<App>, pack: usize) -> Result<(), String> {
+    if pack >= CATALOG.packs.len() {
+        return Err("Unknown model".into());
+    }
+    let (done, result) = channel();
+    app.send(Msg::Delete { pack, done });
+    result.recv().unwrap_or_else(|_| Err("Finish the dictation first.".into()))
+}
+
 #[tauri::command]
 fn open_link(which: &str) {
     let url = match which {
@@ -222,7 +239,7 @@ fn main() {
     app.plugin(tauri_plugin_single_instance::init(|app, _, _| open_window(app)))
         // without this Tauri's raw input keeps the keyboard hook from seeing keys typed in our own window
         .device_event_filter(tauri::DeviceEventFilter::Always)
-        .invoke_handler(tauri::generate_handler![snapshot, microphones, save, capture_key, access, ask_access, record, download, open_link, set_autostart])
+        .invoke_handler(tauri::generate_handler![snapshot, microphones, save, capture_key, access, ask_access, record, download, disk, delete_model, open_link, set_autostart])
         .setup(|app| {
             let h = app.handle().clone();
             let config = app.path().app_config_dir()?.join("settings.json");

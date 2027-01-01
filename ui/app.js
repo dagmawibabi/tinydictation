@@ -32,6 +32,7 @@ function showKey() {
 }
 
 function showModel() {
+  $("language").textContent = language().name;
   const m = app.model, lang = language(), pack = app.catalog.packs[lang.pack];
   const ready = m.phase === "ready";
   $("record").disabled = !ready;
@@ -64,6 +65,95 @@ function showModel() {
   if (!ready) say(m.phase === "missing" ? "Download the model to begin." : "");
   else if (/^Download/.test($("status").textContent)) say("");
 }
+
+// ---------- The list of languages: those on this computer first, with a button to delete what was downloaded ----------
+
+const TRASH = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.25h11M6 4V2.5h4V4M4 4.5l.6 9h6.8l.6-9M6.6 7v4M9.4 7v4"/></svg>';
+
+function languageRow(l) {
+  const row = document.createElement("div"), pick = document.createElement("button");
+  const on = l.code === app.settings.language;
+  pick.className = "pick";
+  pick.textContent = l.name;
+  if (on) pick.ariaCurrent = "true";
+  pick.onclick = () => {
+    $("languages").hidePopover();
+    save({ language: l.code }).then(showModel);
+  };
+  row.append(pick);
+  if (app.disk[l.pack]) { // 0: it came with the app
+    const del = document.createElement("button");
+    del.className = "delete";
+    del.innerHTML = TRASH;
+    del.title = del.ariaLabel = `Delete ${l.name}`;
+    del.onclick = () => askDelete(l);
+    row.append(del);
+  }
+  return row;
+}
+
+function showLanguages() {
+  const here = app.catalog.languages.filter((l) => app.disk[l.pack] != null);
+  const rest = app.catalog.languages.filter((l) => app.disk[l.pack] == null);
+  const rows = here.map(languageRow);
+  if (here.length && rest.length) rows.push(document.createElement("hr"));
+  $("languages").replaceChildren(...rows, ...rest.map(languageRow));
+}
+
+function askDelete(l) {
+  const others = app.catalog.languages.filter((o) => o.pack === l.pack && o !== l).map((o) => o.name);
+  const names = others.length > 4 ? [...others.slice(0, 3), `${others.length - 3} more`] : others;
+  const shared = names.length ? ` ${new Intl.ListFormat("en").format(names)} ${names.length > 1 ? "use" : "uses"} the same model and will go too.` : "";
+  $("languages").hidePopover();
+  $("delete-title").textContent = `Delete ${l.name}?`;
+  $("delete").querySelector("p").textContent = `This frees ${mb(app.disk[l.pack])}.${shared} You can download it again later.`;
+  $("delete").returnValue = "";
+  $("delete").onclose = async () => {
+    if ($("delete").returnValue !== "delete") return;
+    try {
+      await invoke("delete_model", { pack: l.pack });
+    } catch (e) {
+      say(e);
+    }
+    app.disk = await invoke("disk");
+  };
+  $("delete").showModal();
+}
+
+$("languages").addEventListener("beforetoggle", (e) => {
+  if (e.newState !== "open") return;
+  showLanguages();
+  const b = $("language").getBoundingClientRect(), s = $("languages").style;
+  const below = b.bottom + 272 <= innerHeight;
+  s.left = `${b.left}px`;
+  s.width = `${b.width}px`;
+  s.top = below ? `${b.bottom + 4}px` : "auto";
+  s.bottom = below ? "auto" : `${innerHeight - b.top + 4}px`;
+});
+$("languages").addEventListener("toggle", (e) => {
+  if (e.newState !== "open") return;
+  // at the chosen one if it is here, otherwise at the top, where those that are here are
+  const on = app.disk[language().pack] != null && $("languages").querySelector("[aria-current]");
+  if (on) on.scrollIntoView({ block: "center" });
+  else $("languages").scrollTop = 0;
+  (on || $("languages").querySelector(".pick")).focus({ preventScroll: true });
+});
+
+// as in a list of the system: arrows, Home and End, and typing the start of a name
+let typed = "", typedAt = 0;
+$("languages").onkeydown = (e) => {
+  const all = [...$("languages").querySelectorAll(".pick")];
+  const at = all.indexOf(document.activeElement.closest("div").querySelector(".pick"));
+  let to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[e.key];
+  if (to === undefined && e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    typed = (e.timeStamp - typedAt < 800 ? typed : "") + e.key.toLowerCase();
+    typedAt = e.timeStamp;
+    to = all.findIndex((b) => b.textContent.toLowerCase().startsWith(typed));
+  }
+  if (to === undefined) return;
+  e.preventDefault();
+  all[to]?.focus();
+};
 
 const say = (s) => ($("status").textContent = s);
 
@@ -149,7 +239,6 @@ $("clear").onclick = () => {
 $("mode").onchange = (e) => save({ toggle: e.target.value === "toggle" }).then(showKey);
 $("finish").onchange = (e) => save({ enter: !!e.target.value, ctrl_enter: e.target.value === "ctrl" });
 $("microphone").onchange = (e) => save({ microphone: e.target.value });
-$("language").onchange = (e) => save({ language: e.target.value }).then(showModel);
 $("autostart").onchange = async (e) => {
   try {
     await invoke("set_autostart", { on: e.target.checked });
@@ -163,7 +252,12 @@ document.querySelectorAll("[data-link]").forEach((b) => (b.onclick = () => invok
 addEventListener("contextmenu", (e) => e.target.id !== "text" && e.preventDefault());
 
 (async () => {
-  await listen("model", (e) => app && ((app.model = e.payload), showModel()));
+  await listen("model", async ({ payload: m }) => {
+    if (!app) return;
+    app.model = m;
+    showModel();
+    if (m.phase === "ready" || m.phase === "missing") app.disk = await invoke("disk");
+  });
   await listen("activity", (e) => app && showActivity(e.payload));
   await listen("captured", ({ payload: p }) => {
     waiting = false;
@@ -175,8 +269,6 @@ addEventListener("contextmenu", (e) => e.target.id !== "text" && e.preventDefaul
     if (p.error) $("hint").textContent = p.error;
   });
   app = await invoke("snapshot");
-  $("language").append(...app.catalog.languages.map((l) => new Option(l.name, l.code)));
-  $("language").value = app.settings.language;
   $("finish").value = !app.settings.enter ? "" : app.settings.ctrl_enter ? "ctrl" : "enter";
   $("autostart").checked = app.autostart;
   if (app.os === "macos") {

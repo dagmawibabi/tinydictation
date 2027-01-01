@@ -63,7 +63,7 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private fun mb(bytes: Long) = String.format(Locale.US, "%.1f MB", bytes / 1048576f)
+fun mb(bytes: Long) = String.format(Locale.US, "%.1f MB", bytes / 1048576f)
 private fun Float.to(digits: Int) = String.format(Locale.US, "%.${digits}f", this)
 
 /** The desktop app's window (ui/), for a phone. */
@@ -123,7 +123,7 @@ fun Screen(activity: MainActivity, s: Settings, dark: Boolean) = CompositionLoca
                 Select("When I finish", listOf("" to "Just type", "enter" to "Press Enter", "ctrl" to "Press Ctrl + Enter"), if (!s.enter) "" else if (s.ctrlEnter) "ctrl" else "enter") {
                     Settings.save { copy(enter = it.isNotEmpty(), ctrlEnter = it == "ctrl") }
                 }
-                Select("Language", remember { Dictation.catalog.languages.map { it.code to it.name } }, s.language) {
+                LanguageSelect(s.language) {
                     Settings.save { copy(language = it) }
                     Dictation.load()
                 }

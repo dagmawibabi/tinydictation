@@ -22,7 +22,8 @@ Hold a key, speak, and the words appear wherever your cursor is as you say them.
 - **Live.** Words are typed while you talk, and corrected as the sentence becomes clear.
 - **Hands-free sending.** Have it press Enter, or Ctrl + Enter (Command + Return on a Mac), when you finish, and your message is sent when you let go of the key.
 - **94 languages and variants**, Amharic included. English (with Russian and Ukrainian) comes with the full installer; the others are
-  a 30-40 MB download for each group of related languages.
+  a 30-40 MB download for each group of related languages. Downloaded ones come first
+  in the language list, and can be deleted there.
 - **Lives in the tray**, or the menu bar on a Mac. Closing the window closes its web view too; Quit is in the tray menu.
 
 ## Download
