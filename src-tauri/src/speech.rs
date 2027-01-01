@@ -114,10 +114,10 @@ fn load(app: &AppHandle, dir: &std::path::Path, loaded: &mut Option<(usize, Mode
 }
 
 fn dictate(app: &AppHandle, models: &Models, tx: &Sender<Msg>, rx: &Receiver<Msg>, from_app: bool) -> Activity {
-    let (lang, mic) = {
+    let (lang, mic, enter) = {
         let s = app.state::<App>();
         let s = s.settings.lock().unwrap();
-        (s.language.clone(), s.microphone.clone())
+        (s.language.clone(), s.microphone.clone(), s.enter)
     };
     let failed = |error: String| Activity::Failed { error };
     let mut session = match Session::new(models, &lang, Default::default()) {
@@ -137,6 +137,7 @@ fn dictate(app: &AppHandle, models: &Models, tx: &Sender<Msg>, rx: &Receiver<Msg
     let (mut samples, mut peak) = (0usize, 0f32);
     let mut released: Option<Instant> = None;
     let mut reload = false;
+    let mut finished = false; // by the person speaking, not by a limit or a change of language
     loop {
         let mut heard = Vec::new();
         let mut next = rx.recv_timeout(Duration::from_millis(20));
@@ -148,6 +149,7 @@ fn dictate(app: &AppHandle, models: &Models, tx: &Sender<Msg>, rx: &Receiver<Msg
                     heard.extend(a);
                 }
                 Ok(Msg::Stop) => {
+                    finished |= released.is_none();
                     released.get_or_insert_with(Instant::now);
                 }
                 Ok(Msg::Cancel) => {
@@ -199,9 +201,10 @@ fn dictate(app: &AppHandle, models: &Models, tx: &Sender<Msg>, rx: &Receiver<Msg
         return failed("The microphone is silent. Check that it isn't muted, and that Windows Settings > Privacy > Microphone allows desktop apps.".into());
     }
     if let Some(t) = &mut typer {
+        let enter = enter && finished;
         // ready for the next sentence, in scripts that put spaces between words
-        let spaced = !text.is_empty() && !matches!(lang.split('-').next(), Some("zh" | "ja" | "yue" | "th" | "lo" | "km" | "my"));
-        if !t.set(&if spaced { format!("{text} ") } else { text.clone() }, true) {
+        let spaced = !enter && !text.is_empty() && !matches!(lang.split('-').next(), Some("zh" | "ja" | "yue" | "th" | "lo" | "km" | "my"));
+        if !t.set(&if spaced { format!("{text} ") } else { text.clone() }, true) || enter && !t.enter() {
             return failed(REFUSED.into());
         }
     }

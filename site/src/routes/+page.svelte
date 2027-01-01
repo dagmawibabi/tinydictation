@@ -165,8 +165,9 @@
 			<details>
 				<summary>What can I change?</summary>
 				<p>
-					The key, whether you hold it or press it twice, the language, the microphone, a light or
-					dark window, and whether the app starts with Windows. The settings window also has a box
+					The key, whether you hold it or press it twice, whether Enter is pressed when you finish,
+					the language, the microphone, a light or dark window, and whether the app starts with
+					Windows. The settings window also has a box
 					for trying it out.
 				</p>
 			</details>

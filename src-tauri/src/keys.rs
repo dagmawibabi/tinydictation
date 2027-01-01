@@ -28,6 +28,9 @@ pub const WIN: u8 = 8;
 
 /// How long a typing key is held before it means "dictate".
 const HOLD_MS: u32 = 350;
+/// Between the text and Enter: terminal apps take an Enter that comes right behind text for part of a paste.
+const ENTER_AFTER: Duration = Duration::from_millis(150);
+const ENTER_SCAN: u16 = 0x1C;
 /// Marks our own synthetic input, so the hook lets it through.
 const OURS: usize = 0x7D1C_7A7E;
 
@@ -453,6 +456,20 @@ impl Typer {
             ok
         })
     }
+
+    /// Presses Enter after the text, unless there is none or the cursor may have left it: that could send something
+    /// else. False: Windows refused.
+    pub fn enter(&mut self) -> bool {
+        if self.typed.is_empty() {
+            return true;
+        }
+        std::thread::sleep(ENTER_AFTER);
+        let moved = TOUCHED.swap(false, Relaxed) | clicked();
+        if moved || self.fixed > 0 || foreground() != self.window || mods_down() != 0 {
+            return true;
+        }
+        inject(&[input(VK_RETURN, ENTER_SCAN, 0), input(VK_RETURN, ENTER_SCAN, KEYEVENTF_KEYUP)])
+    }
 }
 
 /// How many characters to erase from the end of `old`, and what to type then, to get `new`. The first `fixed` stay.
@@ -504,6 +521,62 @@ mod tests {
         assert_eq!(c("Hello", "hello there", 5), (0, " there".into()));
         assert_eq!(c("Hello", "", 5), (0, "".into()));
         assert_eq!(c("ሰላም", "ሰላም ነው", 0), (0, " ነው".into()));
+    }
+
+    /// Types into a text box of its own. Run it alone: `cargo test enter_follows -- --ignored`
+    #[test]
+    #[ignore = "needs the desktop: opens a window for a moment"]
+    fn enter_follows_the_text() {
+        let class: Vec<u16> = "EDIT\0".encode_utf16().collect();
+        // SAFETY: NUL-terminated class name; the window belongs to this thread.
+        let edit = unsafe {
+            let style = WS_POPUP | WS_VISIBLE | WS_BORDER | (ES_MULTILINE | ES_WANTRETURN) as u32;
+            CreateWindowExW(WS_EX_TOPMOST, class.as_ptr(), null(), style, 200, 200, 400, 120, null_mut(), null_mut(), null_mut(), null())
+        };
+        let pump = || {
+            let t = Instant::now();
+            while t.elapsed() < Duration::from_millis(200) {
+                // SAFETY: a message loop of this thread.
+                unsafe {
+                    let mut m: MSG = std::mem::zeroed();
+                    while PeekMessageW(&mut m, null_mut(), 0, 0, PM_REMOVE) != 0 {
+                        TranslateMessage(&m);
+                        DispatchMessageW(&m);
+                    }
+                }
+                std::thread::sleep(Duration::from_millis(5));
+            }
+        };
+        let text = || {
+            let mut b = [0u16; 100];
+            // SAFETY: the buffer and its length match.
+            let n = unsafe { GetWindowTextW(edit, b.as_mut_ptr(), b.len() as i32) };
+            String::from_utf16_lossy(&b[..n as usize])
+        };
+        // SAFETY: our own window.
+        unsafe {
+            SetForegroundWindow(edit);
+            SetFocus(edit);
+        }
+        pump();
+        assert_eq!(foreground(), edit as isize, "the test window is not in front, so nothing was typed");
+
+        let mut t = Typer::new();
+        assert!(t.enter()); // nothing said, nothing sent
+        pump();
+        assert_eq!(text(), "");
+        assert!(t.set("Hello", false) && t.set("Hi there.", true) && t.enter());
+        pump();
+        assert_eq!(text(), "Hi there.\r\n");
+
+        let mut t = Typer::new();
+        assert!(t.set("Two", true));
+        TOUCHED.store(true, Relaxed); // the cursor was moved
+        assert!(t.enter());
+        pump();
+        assert_eq!(text(), "Hi there.\r\nTwo");
+        // SAFETY: our own window.
+        unsafe { DestroyWindow(edit) };
     }
 
     #[test]
