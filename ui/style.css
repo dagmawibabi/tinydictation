@@ -113,7 +113,7 @@ select, #language {
 }
 #language { text-align: left; }
 :is(select, #language):hover { border-color: var(--soft); }
-select:is(:focus-visible, :open), #language:is(:focus-visible, :has(~ :popover-open)) { border-color: var(--ink); outline: 0; }
+select:is(:focus-visible, :open), #language:focus-visible, body:has(:popover-open) #language { border-color: var(--ink); outline: 0; }
 select::picker-icon, #language::after {
   content: "";
   flex: none;
