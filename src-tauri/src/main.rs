@@ -5,6 +5,7 @@ mod keys;
 mod models;
 #[cfg_attr(windows, path = "windows/mod.rs")]
 #[cfg_attr(target_os = "macos", path = "macos/mod.rs")]
+#[cfg_attr(target_os = "linux", path = "linux/mod.rs")]
 mod os;
 mod overlay;
 mod speech;
@@ -275,30 +276,38 @@ fn main() {
             let a = h.clone();
             std::thread::spawn(move || speech::run(a, dir, tx, rx));
 
-            let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
-            let pause = CheckMenuItem::with_id(app, "pause", "Pause", true, false, None::<&str>)?;
-            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let tray = TrayIconBuilder::new();
-            #[cfg(windows)]
-            let tray = tray.icon(app.default_window_icon().unwrap().clone()).show_menu_on_left_click(false);
-            #[cfg(target_os = "macos")]
-            let tray = tray.icon_templated(tauri::include_image!("icons/tray.png"));
-            tray
-                .tooltip("TinyDictation")
-                .menu(&Menu::with_items(app, &[&open, &pause, &quit])?)
-                .on_menu_event(move |app, e| match e.id().as_ref() {
-                    "open" => open_window(app),
-                    "pause" => keys::PAUSED.store(pause.is_checked().unwrap_or(false), Relaxed),
-                    _ => app.exit(0),
-                })
-                .on_tray_icon_event(|tray, e| {
-                    if cfg!(windows)
-                        && let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e
-                    {
-                        open_window(tray.app_handle());
-                    }
-                })
-                .build(app)?;
+            #[cfg(target_os = "linux")]
+            let has_tray = system::has_tray();
+            #[cfg(not(target_os = "linux"))]
+            let has_tray = true;
+            if has_tray {
+                let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
+                let pause = CheckMenuItem::with_id(app, "pause", "Pause", true, false, None::<&str>)?;
+                let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+                let tray = TrayIconBuilder::new();
+                #[cfg(windows)]
+                let tray = tray.icon(app.default_window_icon().unwrap().clone()).show_menu_on_left_click(false);
+                #[cfg(target_os = "linux")]
+                let tray = tray.icon(app.default_window_icon().unwrap().clone());
+                #[cfg(target_os = "macos")]
+                let tray = tray.icon_templated(tauri::include_image!("icons/tray.png"));
+                tray
+                    .tooltip("TinyDictation")
+                    .menu(&Menu::with_items(app, &[&open, &pause, &quit])?)
+                    .on_menu_event(move |app, e| match e.id().as_ref() {
+                        "open" => open_window(app),
+                        "pause" => keys::PAUSED.store(pause.is_checked().unwrap_or(false), Relaxed),
+                        _ => app.exit(0),
+                    })
+                    .on_tray_icon_event(|tray, e| {
+                        if cfg!(windows)
+                            && let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e
+                        {
+                            open_window(tray.app_handle());
+                        }
+                    })
+                    .build(app)?;
+            }
             #[cfg(target_os = "macos")]
             {
                 app.set_activation_policy(tauri::ActivationPolicy::Accessory); // in the menu bar, not in the Dock
@@ -314,8 +323,14 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("TinyDictation could not start")
         .run(|_app, e| match e {
-            // closing the window leaves the app in the tray
-            RunEvent::ExitRequested { api, code: None, .. } => api.prevent_exit(),
+            // closing the window leaves the app in the tray (if a tray backend is available)
+            RunEvent::ExitRequested { api, code: None, .. } => {
+                #[cfg(target_os = "linux")]
+                if !system::has_tray() {
+                    return;
+                }
+                api.prevent_exit();
+            }
             // opened again from Finder or Spotlight
             #[cfg(target_os = "macos")]
             RunEvent::Reopen { .. } => open_window(_app),
