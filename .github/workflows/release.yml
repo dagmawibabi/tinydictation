@@ -1,6 +1,8 @@
-# Builds the Windows and Mac installers and puts them on a draft release that exists already:
+# Builds the Windows, Mac and Linux installers and puts them on a draft release that exists already:
 #   gh release create v1.2.3 --draft --title "TinyDictation 1.2.3"
 #   gh workflow run release.yml -f tag=v1.2.3
+# To build for one system only, and leave the other files on the release alone:
+#   gh workflow run release.yml -f tag=v1.2.3 -f systems='["ubuntu-22.04"]'
 # The Android APKs are built where their signing key is (see README.md).
 name: Release
 
@@ -10,6 +12,9 @@ on:
       tag:
         description: The draft release, such as v1.2.3
         required: true
+      systems:
+        description: The runners to build on
+        default: '["windows-latest", "macos-15", "ubuntu-22.04"]'
 
 permissions:
   contents: write
@@ -18,17 +23,19 @@ jobs:
   build:
     strategy:
       matrix:
-        include:
-          - os: windows-latest
-            files: src-tauri/target/release/bundle/nsis/TinyDictation-setup.exe src-tauri/target/release/bundle/nsis/TinyDictation-lite-setup.exe
-          - os: macos-15 # Apple silicon
-            files: src-tauri/target/release/bundle/TinyDictation.dmg src-tauri/target/release/bundle/TinyDictation-lite.dmg
+        # macos-15 is Apple silicon. The oldest Ubuntu, because the Linux app needs at least the glibc it was built with.
+        os: ${{ fromJSON(inputs.systems) }}
     runs-on: ${{ matrix.os }}
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v5
+      - name: Install what the Linux build needs
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libasound2-dev libxdo-dev patchelf rpm xvfb
       - run: npm ci
       - name: The tag is this version
         env:
@@ -41,7 +48,7 @@ jobs:
       - name: Check the Mac apps
         if: runner.os == 'macOS'
         run: |
-          for f in ${{ matrix.files }}; do
+          for f in src-tauri/target/release/bundle/*.dmg; do
             hdiutil attach "$f" -nobrowse -mountpoint /tmp/dmg
             codesign --verify --deep --strict --verbose=2 /tmp/dmg/TinyDictation.app
             codesign -d --entitlements - /tmp/dmg/TinyDictation.app | grep audio-input
@@ -50,8 +57,33 @@ jobs:
             find /tmp/dmg/TinyDictation.app -name '*.tzf' -o -name '*.onnx'
             hdiutil detach /tmp/dmg
           done
+      - name: Check the Linux packages
+        if: runner.os == 'Linux'
+        working-directory: src-tauri/target/release/bundle
+        run: |
+          starts() { # still running after 15 seconds
+            code=0
+            timeout 15 xvfb-run -a "$@" || code=$?
+            test $code = 124
+          }
+          ls -l *.AppImage *.deb *.rpm
+          dpkg-deb -I TinyDictation.deb
+          rpm -qp --requires TinyDictation.rpm
+          dpkg-deb -c TinyDictation.deb | grep en-ru-uk.tzf
+          rpm -qpl TinyDictation.rpm | grep en-ru-uk.tzf
+          ! dpkg-deb -c TinyDictation-lite.deb | grep -E 'tzf|onnx'
+          ! rpm -qpl TinyDictation-lite.rpm | grep -E 'tzf|onnx'
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          for f in TinyDictation TinyDictation-lite; do
+            starts "./$f.AppImage"
+            sudo apt-get install -y --reinstall --allow-downgrades "./$f.deb"
+            starts "$(dpkg -L "$(dpkg-deb -f "$f.deb" Package)" | grep /usr/bin/.)"
+          done
       - name: Put them on the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag }}
-        run: gh release upload "$TAG" ${{ matrix.files }} --clobber
+        working-directory: src-tauri/target/release/bundle
+        run: |
+          shopt -s nullglob
+          gh release upload "$TAG" nsis/TinyDictation*-setup.exe *.dmg *.AppImage *.deb *.rpm --clobber
