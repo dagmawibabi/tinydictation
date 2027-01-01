@@ -127,6 +127,15 @@ function capture(on) {
   showKey();
 }
 
+// macOS: until the user allows it, the app sees no keys. It can be allowed, or taken back, at any time.
+async function showAccess() {
+  const ok = await invoke("access");
+  $("access").hidden = ok;
+  $("hint").hidden = !ok;
+  if (app.os === "macos") setTimeout(showAccess, 1000);
+}
+
+$("access").querySelector("button").onclick = () => invoke("ask_access");
 $("key").onclick = () => capture(!waiting);
 addEventListener("blur", () => waiting && capture(false));
 $("record").onclick = () => invoke("record", { on: !$("record").classList.contains("on") });
@@ -170,6 +179,12 @@ addEventListener("contextmenu", (e) => e.target.id !== "text" && e.preventDefaul
   $("language").value = app.settings.language;
   $("finish").value = !app.settings.enter ? "" : app.settings.ctrl_enter ? "ctrl" : "enter";
   $("autostart").checked = app.autostart;
+  if (app.os === "macos") {
+    $("autostart").labels[0].textContent = "Open at login";
+    $("finish").options[1].textContent = "Press Return";
+    $("finish").options[2].textContent = "Press ⌘ Return";
+  }
+  showAccess();
   showKey();
   showModel();
   if (app.error) say(app.error);

@@ -54,7 +54,7 @@ pub fn record(mic: &str, tx: Sender<Msg>) -> Result<Box<dyn Any>, String> {
 }
 
 fn mic_error(e: cpal::Error) -> String {
-    format!("The microphone could not be opened. Check Windows Settings > Privacy > Microphone. ({e})")
+    format!("The microphone could not be opened. Check {}. ({e})", crate::os::system::MIC_SETTINGS)
 }
 
 fn open<T: SizedSample + Send + 'static>(dev: &cpal::Device, cfg: cpal::SupportedStreamConfig, tx: Sender<Msg>) -> Result<cpal::Stream, String>

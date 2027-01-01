@@ -20,10 +20,10 @@ Hold a key, speak, and the words appear wherever your cursor is as you say them.
 
 - **Any key.** Hold Space by default (a quick tap is still a space), or pick another key or combination.
 - **Live.** Words are typed while you talk, and corrected as the sentence becomes clear.
-- **Hands-free sending.** Have it press Enter, or Ctrl + Enter, when you finish, and your message is sent when you let go of the key.
+- **Hands-free sending.** Have it press Enter, or Ctrl + Enter (Command + Return on a Mac), when you finish, and your message is sent when you let go of the key.
 - **94 languages and variants**, Amharic included. English (with Russian and Ukrainian) comes with the full installer; the others are
   a 30-40 MB download for each group of related languages.
-- **Lives in the tray.** Closing the window closes its web view too; Quit is in the tray menu.
+- **Lives in the tray**, or the menu bar on a Mac. Closing the window closes its web view too; Quit is in the tray menu.
 
 ## Download
 
@@ -35,16 +35,28 @@ Hold a key, speak, and the words appear wherever your cursor is as you say them.
 Both install the same app. The installers aren't signed, so Windows may warn about them: choose More info, then Run anyway.
 Older versions are on the [releases page](https://github.com/dagmawibabi/tinydictation/releases).
 
+### Mac
+
+There is no download yet: [build it](#build) on the Mac that will run it, macOS 14.5 or later. Open
+`TinyDictation.dmg`, drag the app to Applications and start it. macOS then asks for two things:
+
+- **Microphone**, to hear you.
+- **Accessibility**, to see the key and type. Press Allow it in the app's window, then turn TinyDictation on in
+  System Settings > Privacy & Security > Accessibility.
+
+The app isn't signed with an Apple certificate, so after installing another build macOS no longer recognizes it, though the
+switch still looks on. Remove TinyDictation from the Accessibility list with the minus button, then allow it again.
+
 ## Build
 
-Needs Rust (MSVC) and Node.
+Needs Rust (MSVC on Windows, the Xcode command line tools on a Mac) and Node.
 
 ```powershell
 npm install
 npm run build
 ```
 
-Both installers land in `src-tauri/target/release/bundle/nsis/`. The build first fetches
+Both installers land in `src-tauri/target/release/bundle/`, on Windows in `nsis/` there. The build first fetches
 the English model (34 MB) into `src-tauri/bundled/`. All models come from a pinned revision and are checked against the
 checksums in `src-tauri/catalog.json`. `python scripts/catalog.py` rebuilds that file.
 
@@ -52,16 +64,19 @@ checksums in `src-tauri/catalog.json`. `python scripts/catalog.py` rebuilds that
 
 - A key that types something (Space, letters) has to be held for a moment to start, and is left alone while a full-screen app is in front.
 - Windows doesn't let normal apps type into programs that run as administrator.
+- On a Mac the key is left alone while a game is in front, rather than any full-screen app. Caps Lock can't be the key there, and
+  macOS hides the keyboard from every app while you are in a password field.
 
 ## Code
 
 | File | What it does |
 |---|---|
-| `src-tauri/src/keys.rs` | keyboard hook, typing and correcting the text |
+| `src-tauri/src/keys.rs` | the trigger key, typing and correcting the text |
 | `src-tauri/src/audio.rs` | microphone, resampling to 16 kHz |
 | `src-tauri/src/speech.rs` | the worker that owns the model |
 | `src-tauri/src/models.rs` | language catalog, downloads |
 | `src-tauri/src/overlay.rs` | the pill shown while you speak |
+| `src-tauri/src/windows/`, `macos/` | the same three files for each system: keyboard, the pill's window, settings |
 | `ui/` | the window: plain HTML, CSS and JS |
 
 Tests: `cargo test` in `src-tauri` (after `node scripts/model.mjs`, once). Building with `--features wav-input` and setting `TINYDICTATION_WAV` to a 16-bit mono

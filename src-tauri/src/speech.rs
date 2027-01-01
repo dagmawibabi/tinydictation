@@ -10,6 +10,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tinyasr::{Event, Models, Session, Word};
 
 use crate::models::CATALOG;
+use crate::os::system::{MIC_ALLOWED, REFUSED};
 use crate::overlay::{self, Show};
 use crate::{App, audio, keys};
 
@@ -198,7 +199,7 @@ fn dictate(app: &AppHandle, models: &Models, tx: &Sender<Msg>, rx: &Receiver<Msg
     let text = text.now();
 
     if text.is_empty() && samples > 0 && peak < 1e-4 {
-        return failed("The microphone is silent. Check that it isn't muted, and that Windows Settings > Privacy > Microphone allows desktop apps.".into());
+        return failed(format!("The microphone is silent. Check that it isn't muted, and that {MIC_ALLOWED}."));
     }
     if let Some(t) = &mut typer {
         let enter = enter && finished;
@@ -211,8 +212,6 @@ fn dictate(app: &AppHandle, models: &Models, tx: &Sender<Msg>, rx: &Receiver<Msg
     let wait_ms = released.map_or(0, |t| t.elapsed().as_millis() as u64);
     Activity::Done { text, from_app, audio_s: samples as f32 / tinyasr::SAMPLE_RATE as f32, wait_ms }
 }
-
-const REFUSED: &str = "Windows did not let TinyDictation type there.";
 
 /// The words so far: final ones, then those that may still change.
 #[derive(Default)]
