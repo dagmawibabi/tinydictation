@@ -118,6 +118,7 @@ function askDelete(l) {
     app.disk = await invoke("disk");
   };
   $("delete").showModal();
+  $("delete").focus(); // not its first button, which would get the focus ring
 }
 
 $("languages").addEventListener("beforetoggle", (e) => {
