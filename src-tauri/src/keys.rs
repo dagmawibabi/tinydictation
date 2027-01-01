@@ -31,6 +31,7 @@ const HOLD_MS: u32 = 350;
 /// Between the text and Enter: terminal apps take an Enter that comes right behind text for part of a paste.
 const ENTER_AFTER: Duration = Duration::from_millis(150);
 const ENTER_SCAN: u16 = 0x1C;
+const CTRL_SCAN: u16 = 0x1D;
 /// Marks our own synthetic input, so the hook lets it through.
 const OURS: usize = 0x7D1C_7A7E;
 
@@ -457,9 +458,9 @@ impl Typer {
         })
     }
 
-    /// Presses Enter after the text, unless there is none or the cursor may have left it: that could send something
+    /// Presses Enter, or Ctrl + Enter, after the text, unless there is none or the cursor may have left it: that could send something
     /// else. False: Windows refused.
-    pub fn enter(&mut self) -> bool {
+    pub fn enter(&mut self, ctrl: bool) -> bool {
         if self.typed.is_empty() {
             return true;
         }
@@ -468,7 +469,13 @@ impl Typer {
         if moved || self.fixed > 0 || foreground() != self.window || mods_down() != 0 {
             return true;
         }
-        inject(&[input(VK_RETURN, ENTER_SCAN, 0), input(VK_RETURN, ENTER_SCAN, KEYEVENTF_KEYUP)])
+        let keys = [
+            input(VK_LCONTROL, CTRL_SCAN, 0),
+            input(VK_RETURN, ENTER_SCAN, 0),
+            input(VK_RETURN, ENTER_SCAN, KEYEVENTF_KEYUP),
+            input(VK_LCONTROL, CTRL_SCAN, KEYEVENTF_KEYUP),
+        ];
+        inject(if ctrl { &keys } else { &keys[1..3] })
     }
 }
 
@@ -533,6 +540,7 @@ mod tests {
             let style = WS_POPUP | WS_VISIBLE | WS_BORDER | (ES_MULTILINE | ES_WANTRETURN) as u32;
             CreateWindowExW(WS_EX_TOPMOST, class.as_ptr(), null(), style, 200, 200, 400, 120, null_mut(), null_mut(), null_mut(), null())
         };
+        let enters = RefCell::new(Vec::new()); // for each Enter that arrived: was Ctrl down?
         let pump = || {
             let t = Instant::now();
             while t.elapsed() < Duration::from_millis(200) {
@@ -540,6 +548,9 @@ mod tests {
                 unsafe {
                     let mut m: MSG = std::mem::zeroed();
                     while PeekMessageW(&mut m, null_mut(), 0, 0, PM_REMOVE) != 0 {
+                        if m.message == WM_KEYDOWN && m.wParam == VK_RETURN as usize {
+                            enters.borrow_mut().push(GetKeyState(VK_CONTROL as i32) < 0);
+                        }
                         TranslateMessage(&m);
                         DispatchMessageW(&m);
                     }
@@ -562,19 +573,29 @@ mod tests {
         assert_eq!(foreground(), edit as isize, "the test window is not in front, so nothing was typed");
 
         let mut t = Typer::new();
-        assert!(t.enter()); // nothing said, nothing sent
+        assert!(t.enter(false) && t.enter(true)); // nothing said, nothing sent
         pump();
         assert_eq!(text(), "");
-        assert!(t.set("Hello", false) && t.set("Hi there.", true) && t.enter());
+        assert!(t.set("Hello", false) && t.set("Hi there.", true) && t.enter(false));
         pump();
         assert_eq!(text(), "Hi there.\r\n");
+        assert_eq!(enters.take(), [false]);
+
+        let mut t = Typer::new();
+        assert!(t.set("One", true) && t.enter(true));
+        pump();
+        assert!(text().starts_with("Hi there.\r\nOne"));
+        assert_eq!(enters.take(), [true]);
+        assert_eq!(mods_down(), 0); // Ctrl was let go
+        let before = text();
 
         let mut t = Typer::new();
         assert!(t.set("Two", true));
         TOUCHED.store(true, Relaxed); // the cursor was moved
-        assert!(t.enter());
+        assert!(t.enter(true));
         pump();
-        assert_eq!(text(), "Hi there.\r\nTwo");
+        assert_eq!(text(), before + "Two");
+        assert!(enters.take().is_empty());
         // SAFETY: our own window.
         unsafe { DestroyWindow(edit) };
     }

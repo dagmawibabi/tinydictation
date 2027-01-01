@@ -138,7 +138,7 @@ $("clear").onclick = () => {
   $("text").focus();
 };
 $("mode").onchange = (e) => save({ toggle: e.target.value === "toggle" }).then(showKey);
-$("enter").onchange = (e) => save({ enter: e.target.checked });
+$("finish").onchange = (e) => save({ enter: !!e.target.value, ctrl_enter: e.target.value === "ctrl" });
 $("microphone").onchange = (e) => save({ microphone: e.target.value });
 $("language").onchange = (e) => save({ language: e.target.value }).then(showModel);
 $("autostart").onchange = async (e) => {
@@ -168,7 +168,7 @@ addEventListener("contextmenu", (e) => e.target.id !== "text" && e.preventDefaul
   app = await invoke("snapshot");
   $("language").append(...app.catalog.languages.map((l) => new Option(l.name, l.code)));
   $("language").value = app.settings.language;
-  $("enter").checked = app.settings.enter;
+  $("finish").value = !app.settings.enter ? "" : app.settings.ctrl_enter ? "ctrl" : "enter";
   $("autostart").checked = app.autostart;
   showKey();
   showModel();

@@ -31,6 +31,8 @@ pub struct Settings {
     toggle: bool,
     /// Press Enter after the text, which sends it in chats.
     enter: bool,
+    /// Make that Ctrl + Enter, for apps where Enter alone starts a new line.
+    ctrl_enter: bool,
     language: String,
     /// Empty: the system's default.
     microphone: String,
@@ -40,7 +42,7 @@ pub struct Settings {
 
 impl Default for Settings {
     fn default() -> Self {
-        Settings { trigger: Trigger::default(), toggle: false, enter: false, language: "en".into(), microphone: String::new(), theme: String::new() }
+        Settings { trigger: Trigger::default(), toggle: false, enter: false, ctrl_enter: false, language: "en".into(), microphone: String::new(), theme: String::new() }
     }
 }
 
@@ -218,7 +220,7 @@ pub fn open_window(app: &AppHandle) {
         let theme = a.state::<App>().settings.lock().unwrap().theme();
         let _ = WebviewWindowBuilder::new(&a, "main", WebviewUrl::default())
             .title("TinyDictation")
-            .inner_size(400.0, 718.0)
+            .inner_size(400.0, 720.0)
             .resizable(false)
             .maximizable(false)
             .center()

@@ -1,6 +1,6 @@
 [package]
 name = "tinydictation"
-version = "0.3.0"
+version = "0.3.1"
 description = "Hold a key, speak, and the words are typed where your cursor is."
 edition = "2024"
 license = "Apache-2.0"

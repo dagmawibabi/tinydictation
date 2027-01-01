@@ -114,10 +114,10 @@ fn load(app: &AppHandle, dir: &std::path::Path, loaded: &mut Option<(usize, Mode
 }
 
 fn dictate(app: &AppHandle, models: &Models, tx: &Sender<Msg>, rx: &Receiver<Msg>, from_app: bool) -> Activity {
-    let (lang, mic, enter) = {
+    let (lang, mic, enter, ctrl) = {
         let s = app.state::<App>();
         let s = s.settings.lock().unwrap();
-        (s.language.clone(), s.microphone.clone(), s.enter)
+        (s.language.clone(), s.microphone.clone(), s.enter, s.ctrl_enter)
     };
     let failed = |error: String| Activity::Failed { error };
     let mut session = match Session::new(models, &lang, Default::default()) {
@@ -204,7 +204,7 @@ fn dictate(app: &AppHandle, models: &Models, tx: &Sender<Msg>, rx: &Receiver<Msg
         let enter = enter && finished;
         // ready for the next sentence, in scripts that put spaces between words
         let spaced = !enter && !text.is_empty() && !matches!(lang.split('-').next(), Some("zh" | "ja" | "yue" | "th" | "lo" | "km" | "my"));
-        if !t.set(&if spaced { format!("{text} ") } else { text.clone() }, true) || enter && !t.enter() {
+        if !t.set(&if spaced { format!("{text} ") } else { text.clone() }, true) || enter && !t.enter(ctrl) {
             return failed(REFUSED.into());
         }
     }
