@@ -469,6 +469,15 @@ summary::-webkit-details-marker {
 .choices .button {
 	width: 100%;
 }
+.choices .button + .button {
+	margin-top: 12px;
+}
+.which {
+	max-width: 532px;
+	margin-bottom: 20px;
+	font-size: 14px;
+	font-weight: 400;
+}
 .choices p {
 	margin-top: 14px;
 	font-size: 14px;

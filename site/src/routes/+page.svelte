@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import Hero from '#lib/components/Hero.svelte';
 	import { languages } from '#lib/dictation/catalog.js';
-	import { installer, lite, releases } from '#lib/index.js';
+	import { mac, macLite, releases, windows, windowsLite } from '#lib/index.js';
 	import { setupThicken } from '#lib/motion.js';
 
 	// Telegram's count: variants of a language are one, except where they are languages of their own
@@ -23,12 +23,12 @@
 	<title>TinyDictation: hold a key, speak, and it types</title>
 	<meta
 		name="description"
-		content="A small Windows app that types what you say wherever your cursor is, while you are still talking. It works offline, with English included. Try it in your browser."
+		content="A small app for Windows and Mac that types what you say wherever your cursor is, while you are still talking. It works offline, with English included. Try it in your browser."
 	/>
 	<meta property="og:title" content="TinyDictation" />
 	<meta
 		property="og:description"
-		content="Hold Space, speak, and the words are typed wherever your cursor is. Offline, for Windows. Try it in your browser."
+		content="Hold Space, speak, and the words are typed wherever your cursor is. Offline, for Windows and Mac. Try it in your browser."
 	/>
 	<meta property="og:type" content="website" />
 </svelte:head>
@@ -75,20 +75,21 @@
 	</section>
 
 	<section class="band" aria-labelledby="facts">
-		<h2 id="facts" data-thicken>Small, and it stays on your PC.</h2>
+		<h2 id="facts" data-thicken>Small, and it stays on your computer.</h2>
 		<dl class="facts">
 			<div>
 				<dt>Offline</dt>
 				<dd>
-					Your own processor turns speech into text, so your voice never leaves the PC. English
-					works without ever going online. Any other language needs one download first.
+					Your own processor turns speech into text, so your voice never leaves the computer.
+					English works without ever going online. Any other language needs one download first.
 				</dd>
 			</div>
 			<div>
 				<dt>35 MB</dt>
 				<dd>
-					That’s the installer with English inside. Lite is under 2 MB and downloads the language
-					you pick. The app is the same, and waits in the tray using about 100 MB of memory.
+					That’s the download with English inside, 36 MB on a Mac. Lite is under 3 MB and downloads
+					the language you pick. The app is the same. It waits in the tray, using about 100 MB of
+					memory on Windows, or in the menu bar on a Mac.
 				</dd>
 			</div>
 			<div>
@@ -123,8 +124,9 @@
 			<details>
 				<summary>Can I still type a space?</summary>
 				<p>
-					Yes. A quick tap types a space as usual. Dictation only starts when you hold the key. In
-					full-screen apps Space is left alone completely, so games keep working.
+					Yes. A quick tap types a space as usual. Dictation only starts when you hold the key.
+					Space is left alone completely in full-screen apps on Windows and in games on a Mac, so
+					games keep working.
 				</p>
 			</details>
 			<details>
@@ -143,8 +145,20 @@
 				</p>
 			</details>
 			<details>
+				<summary>Why does my Mac block it?</summary>
+				<p>
+					The app isn’t signed with an Apple certificate, so macOS stops the first start. Open
+					System Settings, then Privacy &amp; Security, choose Open Anyway and start it again. It
+					also asks for the microphone, to hear you, and for Accessibility, to see the key and type.
+					After an update, remove it from the Accessibility list and allow it again.
+				</p>
+			</details>
+			<details>
 				<summary>Is there anywhere it can’t type?</summary>
-				<p>Programs running as administrator. Windows doesn’t let ordinary apps type into them.</p>
+				<p>
+					On Windows, programs running as administrator: ordinary apps aren’t allowed to type into
+					them. On a Mac, password fields, where macOS hides the keyboard from every app.
+				</p>
 			</details>
 			<details>
 				<summary>What recognises my speech?</summary>
@@ -165,15 +179,18 @@
 			<details>
 				<summary>What can I change?</summary>
 				<p>
-					The key, whether you hold it or press it twice, whether it presses Enter or Ctrl + Enter when
-					you finish, the language, the microphone, a light or dark window, and whether the app
-					starts with Windows. The settings window also has a box
-					for trying it out.
+					The key, whether you hold it or press it twice, whether it presses Enter or Ctrl + Enter
+					(Command + Return on a Mac) when you finish, the language, the microphone, a light or dark
+					window, and whether the app starts when you log in. The settings window also has a box for
+					trying it out.
 				</p>
 			</details>
 			<details>
 				<summary>Does it work on Mac or Linux?</summary>
-				<p>Not for now. It’s Windows only.</p>
+				<p>
+					On a Mac, yes, with Apple silicon (M1 or later) and macOS 14.5 or later. There’s no Linux
+					version for now.
+				</p>
 			</details>
 		</div>
 	</section>
@@ -198,14 +215,20 @@
 			<h2 id="get" data-thicken>Put your keyboard to rest.</h2>
 			<ul class="choices">
 				<li>
-					<a class="button dark" href={installer}>Download for Windows</a>
-					<p>35 MB. English is included and works right away, without internet.</p>
+					<a class="button dark" href={windows}>Download for Windows</a>
+					<a class="button light" href={windowsLite}>Lite for Windows</a>
+					<p>35 MB, or under 2 MB for Lite.</p>
 				</li>
 				<li>
-					<a class="button light" href={lite}>Download Lite</a>
-					<p>Under 2 MB. Pick a language in the app and it downloads that one, 30 to 40 MB.</p>
+					<a class="button dark" href={mac}>Download for Mac</a>
+					<a class="button light" href={macLite}>Lite for Mac</a>
+					<p>36 MB, or under 3 MB for Lite. Needs Apple silicon and macOS 14.5 or later.</p>
 				</li>
 			</ul>
+			<p class="which">
+				The normal download includes English and works right away, without internet. Lite has no
+				language inside: pick one in the app and it downloads that one, 30 to 40 MB.
+			</p>
 			<a class="link all-versions" href={releases}>All versions</a>
 		</div>
 	</section>

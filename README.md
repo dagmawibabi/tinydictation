@@ -1,6 +1,6 @@
 # TinyDictation
 
-Hold a key, speak, and the words appear wherever your cursor is as you say them. Recognition runs on your PC with
+Hold a key, speak, and the words appear wherever your cursor is as you say them. Recognition runs on your Windows PC or Mac with
 [TinyASR](https://github.com/dkaraush/tinyasr), Telegram's open-source speech model. Nothing you say leaves the machine.
 
 <table>
@@ -27,25 +27,29 @@ Hold a key, speak, and the words appear wherever your cursor is as you say them.
 
 ## Download
 
-- [TinyDictation with English](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-setup.exe)
-  (35 MB) works right away, without internet.
-- [TinyDictation Lite](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-lite-setup.exe)
-  (under 2 MB) has no model inside. Pick your language in the app and it downloads that one, 30 to 40 MB.
+| | With English | Lite |
+|---|---|---|
+| Windows | [TinyDictation-setup.exe](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-setup.exe) (35 MB) | [TinyDictation-lite-setup.exe](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-lite-setup.exe) (under 2 MB) |
+| Mac, Apple silicon | [TinyDictation.dmg](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation.dmg) (36 MB) | [TinyDictation-lite.dmg](https://github.com/dagmawibabi/tinydictation/releases/latest/download/TinyDictation-lite.dmg) (under 3 MB) |
 
-Both install the same app. The installers aren't signed, so Windows may warn about them: choose More info, then Run anyway.
+The one with English works right away, without internet. Lite has no model inside: pick your language in the app and it
+downloads that one, 30 to 40 MB. Otherwise they are the same app.
+
+The Windows installers aren't signed, so Windows may warn about them: choose More info, then Run anyway.
 Older versions are on the [releases page](https://github.com/dagmawibabi/tinydictation/releases).
 
 ### Mac
 
-There is no download yet: [build it](#build) on the Mac that will run it, macOS 14.5 or later. Open
-`TinyDictation.dmg`, drag the app to Applications and start it. macOS then asks for two things:
+The download needs Apple silicon (M1 or later) and macOS 14.5 or later. On an Intel Mac you can [build it](#build) yourself,
+though that hasn't been tested. Open the `.dmg`, drag the app to Applications and start it. macOS blocks the first start,
+because the app isn't signed with an Apple certificate: choose Open Anyway in System Settings > Privacy & Security, then
+start it again. It then asks for two things:
 
 - **Microphone**, to hear you.
 - **Accessibility**, to see the key and type. Press Allow it in the app's window, then turn TinyDictation on in
   System Settings > Privacy & Security > Accessibility.
 
-The app isn't signed with an Apple certificate, so after installing another build macOS no longer recognizes it, though the
-switch still looks on. Remove TinyDictation from the Accessibility list with the minus button, then allow it again.
+For the same reason macOS no longer recognizes the app after an update, though the switch still looks on. Remove TinyDictation from the Accessibility list with the minus button, then allow it again.
 
 ## Build
 

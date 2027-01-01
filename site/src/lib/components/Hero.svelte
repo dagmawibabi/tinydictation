@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { installer, lite } from '#lib/index.js';
+	import { mac, macLite, windows, windowsLite } from '#lib/index.js';
 	import { filesFor, guessLanguage, languages, megabytes } from '#lib/dictation/catalog.js';
 	import { Dictation } from '#lib/dictation/dictation.svelte.js';
 	import { spaced } from '#lib/dictation/words.js';
@@ -214,12 +214,17 @@
 			<h1 id="title"><span>Hold Space.</span> <span>Say it.</span></h1>
 			<p class="lead">
 				TinyDictation types your words wherever your cursor is, while you’re still talking. It runs
-				offline on your Windows PC.
+				offline, on Windows and Mac.
 			</p>
 			<div class="get">
-				<a class="button" href={installer}>Download for Windows</a>
+				<div class="systems">
+					<a class="button" href={windows}>Download for Windows</a>
+					<a class="button" href={mac}>Download for Mac</a>
+				</div>
 				<p>
-					35 MB, English included. Or get <a class="link" href={lite}>Lite</a>, under 2 MB.
+					About 35 MB, English included. Or get Lite, under 3 MB, for
+					<a class="link" href={windowsLite}>Windows</a> or <a class="link" href={macLite}>Mac</a>.
+					The Mac app needs Apple silicon.
 				</p>
 			</div>
 		</div>
@@ -378,6 +383,11 @@
 		color: var(--pale);
 	}
 
+	.systems {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+	}
 	.get p {
 		margin-top: 12px;
 		font-size: 13px;
