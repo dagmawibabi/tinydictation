@@ -73,6 +73,18 @@ jobs:
           rpm -qpl TinyDictation.rpm | grep en-ru-uk.tzf
           if dpkg-deb -c TinyDictation-lite.deb | grep -E 'tzf|onnx'; then exit 1; fi
           if rpm -qpl TinyDictation-lite.rpm | grep -E 'tzf|onnx'; then exit 1; fi
+          # Start at login needs the AppImage to say where its file is, and that the program runs from its mount
+          xvfb-run -a ./TinyDictation.AppImage &
+          for i in $(seq 20); do pid=$(pgrep -x tinydictation | head -1) && test -n "$pid" && break; sleep 1; done
+          sleep 2
+          exe=$(readlink "/proc/$pid/exe")
+          vars=$(tr '\0' '\n' < "/proc/$pid/environ" | grep -E '^(APPIMAGE|APPDIR)=')
+          echo "$exe"; echo "$vars"
+          grep -qx "APPIMAGE=$PWD/TinyDictation.AppImage" <<< "$vars"
+          dir=$(sed -n 's/^APPDIR=//p' <<< "$vars")
+          test -n "$dir"
+          case "$exe" in "$dir"/*) ;; *) exit 1 ;; esac
+          kill "$pid"
           export APPIMAGE_EXTRACT_AND_RUN=1
           for f in TinyDictation TinyDictation-lite; do
             starts "./$f.AppImage"

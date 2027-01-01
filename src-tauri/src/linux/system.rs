@@ -1,6 +1,6 @@
 //! Input permissions, desktop theme, browser links, and XDG autostart on Linux.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
@@ -135,6 +135,15 @@ fn desktop_file() -> Option<PathBuf> {
     Some(config.join("autostart/app.tinydictation.desktop"))
 }
 
+/// What to start at login. An AppImage runs from a mount that is gone once it quits, so there it is the AppImage file.
+/// Programs started by some other AppImage inherit its variables, hence the look at where this one runs from.
+fn program(exe: PathBuf, appimage: Option<PathBuf>, appdir: Option<PathBuf>) -> PathBuf {
+    match (appimage, appdir) {
+        (Some(file), Some(dir)) if dir.is_absolute() && dir != Path::new("/") && exe.starts_with(&dir) => file,
+        _ => exe,
+    }
+}
+
 pub fn autostart() -> bool {
     desktop_file().is_some_and(|p| p.exists())
 }
@@ -149,7 +158,9 @@ pub fn set_autostart(on: bool) -> Result<(), String> {
             Err(e) => Err(refused(e)),
         };
     }
-    let exe = std::env::current_exe().map_err(refused)?.display().to_string();
+    let var = |name| std::env::var_os(name).map(PathBuf::from);
+    let appdir = var("APPDIR").map(|d| d.canonicalize().unwrap_or(d));
+    let exe = program(std::env::current_exe().map_err(refused)?, var("APPIMAGE"), appdir).display().to_string();
     let escaped = exe.replace('\\', "\\\\").replace('"', "\\\"");
     let entry = format!(
         "[Desktop Entry]\n\
@@ -162,4 +173,19 @@ pub fn set_autostart(on: bool) -> Result<(), String> {
          X-GNOME-Autostart-enabled=true\n"
     );
     std::fs::create_dir_all(path.parent().unwrap()).and_then(|_| std::fs::write(path, entry)).map_err(refused)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn starts_the_appimage_and_not_its_mount() {
+        let start = |exe: &str, appimage: Option<&str>, appdir: Option<&str>| program(exe.into(), appimage.map(Into::into), appdir.map(Into::into));
+        let (file, mount) = (Some("/home/me/TinyDictation.AppImage"), Some("/tmp/.mount_TinyDiAbc"));
+        assert_eq!(start("/tmp/.mount_TinyDiAbc/usr/bin/tinydictation", file, mount), Path::new("/home/me/TinyDictation.AppImage"));
+        // installed, and started from a terminal that is an AppImage itself
+        assert_eq!(start("/usr/bin/tinydictation", Some("/opt/Terminal.AppImage"), Some("/tmp/.mount_TermXyz")), Path::new("/usr/bin/tinydictation"));
+        assert_eq!(start("/usr/bin/tinydictation", None, None), Path::new("/usr/bin/tinydictation"));
+    }
 }
