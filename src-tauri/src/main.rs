@@ -3,11 +3,13 @@
 mod audio;
 mod keys;
 mod models;
+#[cfg_attr(windows, path = "windows/mod.rs")]
+#[cfg_attr(target_os = "macos", path = "macos/mod.rs")]
+mod os;
 mod overlay;
 mod speech;
 
 use std::path::PathBuf;
-use std::ptr::null_mut;
 use std::sync::Mutex;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Sender, channel};
@@ -17,10 +19,10 @@ use serde_json::{Value, json};
 use tauri::menu::{CheckMenuItem, Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, RunEvent, State, Theme, WebviewUrl, WebviewWindowBuilder};
-use windows_sys::Win32::System::Registry::*;
 
 use keys::Trigger;
 use models::CATALOG;
+use os::system::{self, system_theme};
 use speech::{Model, Msg};
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -36,7 +38,7 @@ pub struct Settings {
     language: String,
     /// Empty: the system's default.
     microphone: String,
-    /// "light" or "dark"; empty: as Windows.
+    /// "light" or "dark"; empty: as the system.
     theme: String,
 }
 
@@ -70,15 +72,6 @@ impl Settings {
     }
 }
 
-/// The theme Windows gives to apps.
-fn system_theme() -> &'static str {
-    let [key, name] = ["Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize\0", "AppsUseLightTheme\0"].map(|s| s.encode_utf16().collect::<Vec<u16>>());
-    let (mut light, mut len) = (1u32, 4u32);
-    // SAFETY: NUL-terminated strings, and room for the one DWORD asked for.
-    unsafe { RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_DWORD, null_mut(), (&raw mut light).cast(), &mut len) };
-    if light == 0 { "dark" } else { "light" }
-}
-
 impl App {
     fn send(&self, m: Msg) {
         let _ = self.tx.lock().unwrap().send(m);
@@ -99,10 +92,11 @@ fn snapshot(app: State<App>) -> Value {
         "trigger": s.trigger.name(),
         "types": s.trigger.types(),
         "settings": s,
-        "autostart": autostart(),
+        "autostart": system::autostart(),
         "catalog": &*CATALOG,
         "model": *app.model.lock().unwrap(),
         "error": *app.last.lock().unwrap(),
+        "os": std::env::consts::OS,
         "version": env!("CARGO_PKG_VERSION"),
     })
 }
@@ -118,7 +112,7 @@ fn save(handle: AppHandle, app: State<App>, mut settings: Settings) -> Result<()
         return Err("Unknown language".into());
     }
     if settings.theme == system_theme() {
-        settings.theme.clear(); // back in step with Windows: keep following it
+        settings.theme.clear(); // back in step with the system: keep following it
     }
     if let Some(w) = handle.get_webview_window("main") {
         let _ = w.set_theme(settings.theme());
@@ -135,6 +129,17 @@ fn save(handle: AppHandle, app: State<App>, mut settings: Settings) -> Result<()
 #[tauri::command]
 fn capture_key(on: bool) {
     keys::capture(on);
+}
+
+/// Whether the app may see and press keys; macOS leaves that to the user.
+#[tauri::command]
+fn access() -> bool {
+    system::access()
+}
+
+#[tauri::command]
+fn ask_access() {
+    system::ask_access();
 }
 
 #[tauri::command]
@@ -170,41 +175,16 @@ fn download(app: AppHandle) {
 #[tauri::command]
 fn open_link(which: &str) {
     let url = match which {
-        "app" => "https://github.com/dagmawibabi/tinydictation\0",
-        "code" => "https://github.com/dkaraush/tinyasr\0",
-        _ => "https://huggingface.co/TelegramMessenger/TinyASR\0",
+        "app" => "https://github.com/dagmawibabi/tinydictation",
+        "code" => "https://github.com/dkaraush/tinyasr",
+        _ => "https://huggingface.co/TelegramMessenger/TinyASR",
     };
-    let (open, url): (Vec<u16>, Vec<u16>) = ("open\0".encode_utf16().collect(), url.encode_utf16().collect());
-    // SAFETY: NUL-terminated strings that outlive the call.
-    unsafe {
-        windows_sys::Win32::UI::Shell::ShellExecuteW(null_mut(), open.as_ptr(), url.as_ptr(), null_mut(), null_mut(), 1);
-    }
-}
-
-fn run_key() -> [Vec<u16>; 2] {
-    ["Software\\Microsoft\\Windows\\CurrentVersion\\Run\0", "TinyDictation\0"].map(|s| s.encode_utf16().collect())
-}
-
-fn autostart() -> bool {
-    let [key, name] = run_key();
-    // SAFETY: NUL-terminated strings; no output is asked for.
-    unsafe { RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, null_mut(), null_mut(), null_mut()) == 0 }
+    system::open_url(url);
 }
 
 #[tauri::command]
 fn set_autostart(on: bool) -> Result<(), String> {
-    let [key, name] = run_key();
-    // SAFETY: NUL-terminated strings; the value's length is in bytes, with its NUL.
-    let r = unsafe {
-        if on {
-            let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-            let v: Vec<u16> = format!("\"{}\" --hidden\0", exe.display()).encode_utf16().collect();
-            RegSetKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), REG_SZ, v.as_ptr().cast(), (v.len() * 2) as u32)
-        } else {
-            RegDeleteKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr())
-        }
-    };
-    if r == 0 { Ok(()) } else { Err(format!("Windows refused the change (error {r}).")) }
+    system::set_autostart(on)
 }
 
 /// Shows the window, creating it if it was closed: while the app is in the tray there is no web view at all.
@@ -218,7 +198,10 @@ pub fn open_window(app: &AppHandle) {
             return;
         }
         let theme = a.state::<App>().settings.lock().unwrap().theme();
-        let _ = WebviewWindowBuilder::new(&a, "main", WebviewUrl::default())
+        let w = WebviewWindowBuilder::new(&a, "main", WebviewUrl::default());
+        #[cfg(target_os = "macos")]
+        let w = w.title_bar_style(tauri::TitleBarStyle::Transparent); // the default one covers the top of the page
+        let _w = w
             .title("TinyDictation")
             .inner_size(400.0, 720.0)
             .resizable(false)
@@ -226,15 +209,20 @@ pub fn open_window(app: &AppHandle) {
             .center()
             .theme(theme)
             .build();
+        #[cfg(target_os = "macos")]
+        let _ = _w.and_then(|w| w.set_focus()); // an app without a Dock icon opens its window behind the others
     });
 }
 
 fn main() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| open_window(app)))
+    let app = tauri::Builder::default();
+    // otherwise macOS brings the app to the front with its first window, which may be the pill, and the words are lost
+    #[cfg(target_os = "macos")]
+    let app = app.activate_ignoring_other_apps(false);
+    app.plugin(tauri_plugin_single_instance::init(|app, _, _| open_window(app)))
         // without this Tauri's raw input keeps the keyboard hook from seeing keys typed in our own window
         .device_event_filter(tauri::DeviceEventFilter::Always)
-        .invoke_handler(tauri::generate_handler![snapshot, microphones, save, capture_key, record, download, open_link, set_autostart])
+        .invoke_handler(tauri::generate_handler![snapshot, microphones, save, capture_key, access, ask_access, record, download, open_link, set_autostart])
         .setup(|app| {
             let h = app.handle().clone();
             let config = app.path().app_config_dir()?.join("settings.json");
@@ -273,33 +261,47 @@ fn main() {
             let open = MenuItem::with_id(app, "open", "Open", true, None::<&str>)?;
             let pause = CheckMenuItem::with_id(app, "pause", "Pause", true, false, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            TrayIconBuilder::new()
-                .icon(app.default_window_icon().unwrap().clone())
+            let tray = TrayIconBuilder::new();
+            #[cfg(windows)]
+            let tray = tray.icon(app.default_window_icon().unwrap().clone()).show_menu_on_left_click(false);
+            #[cfg(target_os = "macos")]
+            let tray = tray.icon_templated(tauri::include_image!("icons/tray.png"));
+            tray
                 .tooltip("TinyDictation")
                 .menu(&Menu::with_items(app, &[&open, &pause, &quit])?)
-                .show_menu_on_left_click(false)
                 .on_menu_event(move |app, e| match e.id().as_ref() {
                     "open" => open_window(app),
                     "pause" => keys::PAUSED.store(pause.is_checked().unwrap_or(false), Relaxed),
                     _ => app.exit(0),
                 })
                 .on_tray_icon_event(|tray, e| {
-                    if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
+                    if cfg!(windows)
+                        && let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e
+                    {
                         open_window(tray.app_handle());
                     }
                 })
                 .build(app)?;
-            if !std::env::args().any(|a| a == "--hidden") {
+            #[cfg(target_os = "macos")]
+            {
+                app.set_activation_policy(tauri::ActivationPolicy::Accessory); // in the menu bar, not in the Dock
+                os::keys::typed(0); // loads the keyboard layout, for the names of keys
+                #[cfg(not(feature = "wav-input"))]
+                system::ask_microphone();
+            }
+            if !std::env::args().any(|a| a == "--hidden") || !system::access() {
                 open_window(&h);
             }
             Ok(())
         })
         .build(tauri::generate_context!())
         .expect("TinyDictation could not start")
-        .run(|_, e| {
+        .run(|_app, e| match e {
             // closing the window leaves the app in the tray
-            if let RunEvent::ExitRequested { api, code: None, .. } = e {
-                api.prevent_exit();
-            }
+            RunEvent::ExitRequested { api, code: None, .. } => api.prevent_exit(),
+            // opened again from Finder or Spotlight
+            #[cfg(target_os = "macos")]
+            RunEvent::Reopen { .. } => open_window(_app),
+            _ => {}
         });
 }
