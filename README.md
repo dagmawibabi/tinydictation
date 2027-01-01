@@ -3,6 +3,21 @@
 Hold a key, speak, and the words appear wherever your cursor is as you say them. Recognition runs on your PC with
 [TinyASR](https://github.com/dkaraush/tinyasr), Telegram's open-source speech model. Nothing you say leaves the machine.
 
+<table>
+  <tr>
+    <td><a href="marketing/carousel/01-intro.png"><img src="marketing/carousel/01-intro.png" alt="Hold a key. Speak. It types."></a></td>
+    <td><a href="marketing/carousel/02-hold-space.png"><img src="marketing/carousel/02-hold-space.png" alt="Hold Space and start talking: the app window while it listens"></a></td>
+    <td><a href="marketing/carousel/03-any-app.png"><img src="marketing/carousel/03-any-app.png" alt="It types where your cursor is, here in an email"></a></td>
+    <td><a href="marketing/carousel/04-languages.png"><img src="marketing/carousel/04-languages.png" alt="94 languages and variants, with Amharic picked in the list"></a></td>
+  </tr>
+  <tr>
+    <td><a href="marketing/carousel/05-any-key.png"><img src="marketing/carousel/05-any-key.png" alt="Pick any key: Space, Right Ctrl, F9 or Ctrl + Alt + D"></a></td>
+    <td><a href="marketing/carousel/06-offline.png"><img src="marketing/carousel/06-offline.png" alt="Your voice stays on your PC"></a></td>
+    <td><a href="marketing/carousel/07-themes.png"><img src="marketing/carousel/07-themes.png" alt="The app window in light and dark"></a></td>
+    <td><a href="marketing/carousel/08-links.png"><img src="marketing/carousel/08-links.png" alt="Put your keyboard to rest"></a></td>
+  </tr>
+</table>
+
 - **Any key.** Hold Space by default (a quick tap is still a space), or pick another key or combination.
 - **Live.** Words are typed while you talk, and corrected as the sentence becomes clear.
 - **94 languages and variants**, Amharic included. English (with Russian and Ukrainian) comes with the full installer; the others are
